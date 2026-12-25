@@ -111,3 +111,39 @@ test('3v3 real sockets, custom lobby, reconnect, modes and capped PvE load',{tim
  let z=await conn({mode:'bot',rules:'survival',map:'office',format:'3v3',coop:3,custom:true,fill:true,difficulty:'veteran'});await until(()=>z.state?.phase==='play');await until(()=>z.state.players.filter(p=>p.zombie&&p.hp>0).length===12,7500);assert.equal(z.state.players.filter(p=>!p.zombie).length,3);
  let t0=Date.now(),f0=a.frames,zb=z.frames;for(let i=0;i<60;i++){for(let c of [a,b,z]){if(c.ws.readyState===1)send(c,{type:'input',input:{yaw:0,weapon:7,f:0,fire:false}})}await sleep(50)}assert.ok(a.frames-f0>=25,'3v3 broadcast rate');assert.ok(z.frames-zb>=25,'PvE broadcast rate');assert.ok(z.state.players.filter(p=>p.zombie&&p.hp>0).length<=12);console.log('load 3v3 snapshots/sec',Math.round((a.frames-f0)*1000/(Date.now()-t0)),'PvE snapshots/sec',Math.round((z.frames-zb)*1000/(Date.now()-t0)),'mean state bytes',Math.round(a.bytes/a.frames),Math.round(z.bytes/z.frames),'active infected',z.state.players.filter(p=>p.zombie&&p.hp>0).length);send(a,{type:'ping',t:123});await until(()=>a.pong===123);
 });
+
+import {ShotRadar} from './public/atlas.js';
+import {routeWalls} from './public/routes.js';
+test('each original arena has at least two independently reachable middle passages and route partitions',()=>{
+ for(const [name,map] of Object.entries(MAPS)){
+  const {half:h,spawn:s}=MAP_INFO[name];
+  assert.ok(routeWalls[name].length>=6,name);
+  let routes=0;
+  // Constrain the central strip to separate left, center and right lanes.
+  for(const lane of [-1,0,1]){
+   const seen=new Set(['0,'+s]),queue=[[0,s]];
+   for(let i=0;i<queue.length;i++){
+    const [x,z]=queue[i];
+    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+     const X=x+dx,Z=z+dz,k=X+','+Z;
+     if(Math.abs(X)>=h-1||Math.abs(Z)>=h-1||seen.has(k)||blocked(X,Z,0,.4,map))continue;
+     if(Math.abs(Z)<=4&&(lane<0?X>-h*.25:lane>0?X<h*.25:Math.abs(X)>h*.25))continue;
+     if(blocked(x+dx*.5,z+dz*.5,0,.4,map))continue;
+     seen.add(k);queue.push([X,Z]);
+    }
+   }
+   routes+=Number(seen.has('0,'+-s));
+  }
+  assert.ok(routes>=2,name+' distinct paths '+routes);
+  // All three team members have valid starting positions in both halves.
+  for(const z of [-s,s])for(const x of [-2.4,0,2.4])assert.equal(blocked(x,z,0,.36,map),false,name);
+ }
+});
+test('radar never tracks live enemy movement, ignores knives and allies, expires shots and clears at phase change',()=>{
+ const me={id:'a',team:0},enemy={id:'b',team:1,x:12,y:0,z:13},ally={id:'c',team:0};const players=[me,enemy,ally],radar=new ShotRadar(),state={room:'ABC',map:'office',round:1,phase:'play'};
+ radar.sync(state,me);assert.deepEqual(radar.visible(1000),[]);
+ radar.record({kind:'shot',id:'b',weapon:8,o:[2,1,3]},players,me,1000);radar.record({kind:'shot',id:'c',weapon:1,o:[2,1,3]},players,me,1000);assert.deepEqual(radar.visible(1000),[]);
+ radar.record({kind:'shot',id:'b',weapon:1,o:[2,1,3]},players,me,1000);enemy.x=20;enemy.z=19;
+ assert.deepEqual(radar.visible(1500),[{x:2,y:1,z:3,until:3000}]);assert.deepEqual(radar.visible(3000),[]);
+ radar.record({kind:'shot',id:'b',weapon:2,o:[5,1,6]},players,me,3100);radar.sync({...state,round:2,phase:'ready'},me);assert.deepEqual(radar.visible(3101),[]);
+});

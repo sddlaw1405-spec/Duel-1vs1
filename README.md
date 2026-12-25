@@ -90,3 +90,9 @@ AWP Only — снайперская винтовка и нож; Random — од�
 
 ## DUEL 1.5.1 — Menu refresh
 The home screen separates match creation, room joining, solo/bot play and personal settings. Match configuration shows only mode-relevant fields; advanced rules are collapsed. Invite links open the join screen automatically. No map, rendering, server or gameplay changes.
+
+## DUEL 1.5.2 — Tactical Navigation
+- Two separate match pickers: seven original isometric geometry previews and four categories containing all 16 modes, each with a short description.
+- New collision/visual route partitions on every arena create distinct central and flank passages while retaining spawn access and existing ascents; original geometry is shared by the server, client, radar and bot navigation. A grid test checks at least two separate routes across every central strip.
+- North-up minimap shows the local player, living teammates and fixed objectives. Enemy firearms reveal the last confirmed shot origin for two seconds, never an updated position; knife actions and non-shooting enemies do not reveal a marker. Office has a floor-aware plan. The background is cached; update cadence follows the approximately 10 Hz HUD. This is a UI rule, not a network anti-cheat guarantee.
+- Menu remains navigable if WebGL is unavailable; starting a match still requires WebGL.

@@ -1,3 +1,4 @@
+import {routeWalls} from './routes.js';
 import {OVERWATCH,OFFICE,additions} from './levels.js';
 export const W=[
  {name:'Vandal R7',type:'Штурмовая',mag:30,reserve:90,damage:34,rate:105,reload:1750,spread:.012,kick:.017,velocity:95,auto:true,price:2700,optic:'iron',color:'#bb8452'},
@@ -63,6 +64,7 @@ export const METRO=[...border(22,'tile'),...mirror([
  ]),[0,1.4,0,3,2.8,3,'tile']];
 export const MAPS={foundry:MAP,dust:DUST,frost:FROST,rooftop:ROOFTOP,metro:METRO,overwatch:OVERWATCH,office:OFFICE};
 for(let [name,boxes] of Object.entries(additions))MAPS[name].push(...boxes);
+for(let [name,boxes] of Object.entries(routeWalls))MAPS[name].push(...boxes);
 export const MAP_INFO={foundry:{half:22,spawn:18},dust:{half:22,spawn:18},frost:{half:34,spawn:30},rooftop:{half:22,spawn:18},metro:{half:22,spawn:18},overwatch:{half:38,spawn:34},office:{half:22,spawn:18}};
 export const SKINS={standard:[1,1,1],blackout:[.48,.53,.58],desert:[1.35,1.12,.72],arctic:[1.65,1.75,1.85],crimson:[1.65,.53,.55]};
 export const MAP_NAMES={foundry:'The Foundry',dust:'Dust District',frost:'Frost',rooftop:'Rooftop',metro:'Metro',overwatch:'Overwatch',office:'Office'};
