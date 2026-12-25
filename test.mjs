@@ -22,7 +22,7 @@ test('two actual WebSockets, private rooms, countdown, movement, shooting, damag
  send(a,{yaw:Math.PI,shot:true});await until(()=>own(a).ammo[1]===before-1);send(a,{reload:true});await until(()=>own(a).reload>0);send(a);await until(()=>own(a).ammo[1]===before,3000);assert.equal(own(a).reserve[1],W[1].reserve-1);
 
  for(let k=0;k<155;k++){let p=own(a),q=own(b),yaw=Math.atan2(q.x-p.x,-(q.z-p.z));send(a,{yaw,pitch:-.017,fire:true,scope:true});send(b);if(a.state.phase!=='play')break;await sleep(35)}
- assert.ok(own(a).ammo[1]<before||own(a).reserve[1]<W[1].reserve-1,'server consumed magazine');assert.ok(own(b).hp<hp,'server registered damage');assert.equal(a.state.phase,'finished');assert.equal(own(a).score,1);a.ws.send(JSON.stringify({type:'rematch'}));b.ws.send(JSON.stringify({type:'rematch'}));await until(()=>a.state.phase==='ready');assert.equal(own(a).score,0);
+ assert.ok(own(a).ammo[1]<before||own(a).reserve[1]<W[1].reserve-1,'server consumed magazine');assert.ok(own(b).hp<hp,'server registered damage');await until(()=>a.state.phase==='finished',4000);assert.equal(own(a).score,1);a.ws.send(JSON.stringify({type:'rematch'}));b.ws.send(JSON.stringify({type:'rematch'}));await until(()=>a.state.phase==='ready');assert.equal(own(a).score,0);
  let bot=await connect('bot',null,'Solo','classic','dust');await until(()=>bot.state?.phase==='ready');assert.notEqual(bot.code,a.code);assert.equal(bot.state.map,'dust');assert.equal(own(bot).money,800);
  const buy=(kind,index)=>bot.ws.send(JSON.stringify({type:'buy',kind,index}));
  buy('weapon',2);buy('grenade',0);await until(()=>own(bot).grenades[0]===1);assert.equal(own(bot).money,500);assert.ok(!own(bot).owned.includes(2));buy('helmet');await until(()=>own(bot).helmet);assert.equal(own(bot).money,150);buy('grenade',0);buy('armor');
@@ -64,4 +64,24 @@ test('footstep audio profiles are quieter, slower-onset and varied; all effects 
  let stats=b=>{let a=b.getChannelData(0),peak=0,energy=0,early=0;for(let i=0;i<a.length;i++){assert.ok(Number.isFinite(a[i]));peak=Math.max(peak,Math.abs(a[i]));energy+=a[i]*a[i];if(i<240)early+=a[i]*a[i]}return {peak,energy,early}};
  let gun=stats(s[0]);for(let surface of ['stone','sand','metal'])for(let k=0;k<4;k++){let x=stats(s[stepSound(surface,k)]);assert.ok(x.peak<gun.peak*.6);assert.ok(x.early<gun.early*.08);assert.ok(x.energy>0);if(k)assert.notDeepEqual(s[stepSound(surface,k)].getChannelData(0),s[stepSound(surface,0)].getChannelData(0))}
  for(let b of s)assert.ok(stats(b).energy>0);
+});
+import {MAP_INFO,advancePlayer,knifeHit,SKINS} from './public/shared.js';
+test('all five maps have connected spawn routes; Frost towers have reachable elevation',()=>{
+ for(let [name,map] of Object.entries(MAPS)){let {half,spawn}=MAP_INFO[name],seen=new Set(['0,'+spawn]),q=[[0,spawn]];assert.ok(!blocked(0,spawn,0,.36,map));for(let i=0;i<q.length;i++){let [x,z]=q[i];for(let [dx,dz] of [[2,0],[-2,0],[0,2],[0,-2]]){let X=x+dx,Z=z+dz,k=X+','+Z;if(Math.abs(X)>=half-1||Math.abs(Z)>=half-1||seen.has(k)||blocked(X,Z,0,.55,map))continue;seen.add(k);q.push([X,Z])}}assert.ok(seen.has('0,'+-spawn),name)}
+ for(let sign of [-1,1]){let p={x:sign*13.6,y:0,z:sign*-9};for(let k=0;k<200;k++)move(p,sign*.05,0,MAPS.frost);assert.ok(p.y>=2.39)}
+});
+test('weighted movement, jump and landing, crouch, knife attack variants and skins',()=>{
+ let p={x:0,y:0,z:0,yaw:0,weapon:7};advancePlayer(p,{f:1},.016,[]);assert.ok(-p.vz<3&&-p.vz>0);for(let n=0;n<60;n++)advancePlayer(p,{f:1},.016,[]);assert.ok(-p.vz>5);let v=Math.abs(p.vz);advancePlayer(p,{walk:true},.016,[]);assert.ok(Math.abs(p.vz)<v);advancePlayer(p,{jump:true},.016,[]);assert.ok(p.y>0);let landed=false;for(let n=0;n<100;n++){advancePlayer(p,{},.016,[]);landed||=p.land>0}assert.ok(landed&&p.grounded);for(let n=0;n<30;n++)advancePlayer(p,{crouch:true},.016,[]);assert.ok(p.crouchBlend>.95);
+ let a={x:0,y:0,z:0,yaw:0},b={x:0,y:0,z:-1,yaw:0,hp:100};assert.ok(knifeHit(a,b,true)>knifeHit(a,b,false));assert.ok(knifeHit(a,b,true)>knifeHit(a,{...b,yaw:Math.PI},true));assert.equal(knifeHit(a,{...b,z:-5}),0);assert.equal(Object.keys(SKINS).length,5);
+});
+test('all new modes, map/night/skin sync, deathmatch respawn and kill event on actual sockets',{timeout:30000},async t=>{
+ let port=36000+Math.floor(Math.random()*5000),child=spawn(process.execPath,['server.js'],{cwd:new URL('.',import.meta.url),env:{...process.env,PORT:String(port)},stdio:['ignore','pipe','inherit']});t.after(()=>child.kill());await new Promise(r=>child.stdout.once('data',r));
+ async function conn(mode,code,rules,map){let ws=new WebSocket('ws://127.0.0.1:'+port+'/ws'),c={ws,events:[]};t.after(()=>ws.close());ws.onmessage=e=>{let m=JSON.parse(e.data);if(m.type==='joined'){c.id=m.id;c.code=m.code}else if(m.type==='state'){c.state=m;c.events.push(...m.events)}};await new Promise(r=>ws.onopen=r);ws.send(JSON.stringify({type:'join',mode,code,rules,map,night:true,skin:'arctic'}));await until(()=>c.id);return c}
+ let own=c=>c.state.players.find(p=>p.id===c.id),send=(c,input)=>c.ws.send(JSON.stringify({type:'input',input}));
+ for(let [rules,map] of [['awp','frost'],['random','metro']]){let a=await conn('create',null,rules,map),b=await conn('join',a.code);await until(()=>a.state?.phase==='ready'&&b.state?.phase==='ready');assert.equal(a.state.map,map);assert.equal(b.state.night,true);assert.equal(own(a).skin,'arctic');assert.equal(own(a).weapon,own(b).weapon);if(rules==='awp')assert.deepEqual(own(a).owned,[2,8]);a.ws.close();b.ws.close();let bot=await conn('bot',null,rules,map);await until(()=>bot.state?.phase==='ready');assert.equal(bot.state.players.length,2);bot.ws.close()}
+ let a=await conn('create',null,'dm','foundry'),b=await conn('join',a.code);await until(()=>a.state?.phase==='play');assert.equal(own(a).owned.length,9);assert.equal(a.state.target,20);
+ for(let k=0;k<140;k++){for(let c of [a,b]){let p=own(c);send(c,{yaw:p.yaw,weapon:1,s:Math.max(-1,Math.min(1,(14-p.x)*2))*(c===a?1:-1),flashlight:true})}if(Math.abs(own(a).x-14)<.12&&Math.abs(own(b).x-14)<.12)break;await sleep(25)}
+ await until(()=>own(a).flashlight);for(let k=0;k<75;k++){send(a,{yaw:0,weapon:1,f:own(a).z>7?1:0,flashlight:true});send(b,{yaw:Math.PI,weapon:1,f:own(b).z< -7?1:0});await sleep(25)}
+ for(let k=0;k<180;k++){let p=own(a),q=own(b);send(a,{yaw:Math.atan2(q.x-p.x,-(q.z-p.z)),pitch:-.018,fire:true,scope:true,weapon:1});if(q.hp===0)break;await sleep(35)}
+ assert.equal(own(b).hp,0);assert.equal(a.state.phase,'play');assert.equal(own(a).score,1);assert.ok(own(b).death);assert.ok(a.events.some(e=>e.kind==='kill'));let seq=own(b).seq;await until(()=>own(b).hp===100&&own(b).seq!==seq,3500);assert.equal(a.state.phase,'play');
 });

@@ -36,18 +36,60 @@ export const DUST=[
  ...districtHalf,...districtHalf.map(([x,y,z,w,h,d,k])=>[-x,y,-z,w,h,d,k]),
  [0,.38,0,2.8,.76,2.8,'fountain'],[0,.85,0,.65,.94,.65,'fountain']
 ];
-export const MAPS={foundry:MAP,dust:DUST};
-export const MAP_NAMES={foundry:'The Foundry',dust:'Dust District'};
-export const MODES={classic:'Classic',aim:'Aim Duel',gun:'Gun Game'};
+const border=(h,k='wall')=>[[-h,2,0,1,4,2*h,k],[h,2,0,1,4,2*h,k],[0,2,-h,2*h+1,4,1,k],[0,2,h,2*h+1,4,1,k]];
+const mirror=a=>[...a,...a.map(([x,y,z,w,h,d,k])=>[-x,y,-z,w,h,d,k])];
+const stairs=(x,z,dir,count=10)=>Array.from({length:count},(_,i)=>[x+dir*i*.65,(i+1)*.12,z,.65,(i+1)*.24,2.4,'stair']);
+export const FROST=[...border(34,'snowwall'),...mirror([
+ [-15,1.8,-19,8,3.6,6,'bunker'],[14,1.6,-19,6,3.2,5,'bunker'],
+ [-18,1.2,-4,5,2.4,4,'rock'],[19,1.25,8,5,2.5,4,'rock'],
+ [7,.9,-25,3,1.8,2,'barrier'],[-7,.8,-9,3,1.6,2,'barrier'],
+ [23,1.2,-9,5,2.4,5,'terrace'],...stairs(14.55,-9,1,10),
+ [25.6,1.7,-9,.25,1,5,'barrier'],[23,1.7,-11.6,5,1,.25,'barrier'],
+ [23,3.5,-11.4,.22,2.2,.22,'tower'],[25.4,3.5,-11.4,.22,2.2,.22,'tower'],
+ [23,4.7,-10,5,.3,3,'tower'],[-28,1.2,-15,3,2.4,5,'rock']
+ ]),[0,2,0,6,4,5,'radar'],[-9,.8,2,3,1.6,2,'barrier'],[9,.8,-2,3,1.6,2,'barrier']];
+export const ROOFTOP=[...border(22,'barrier'),...mirror([
+ [-11,2.3,-10,7,4.6,6,'penthouse'],[10,1.1,-11,5,2.2,3,'vent'],
+ [-15,.85,0,4,1.7,3,'vent'],[6,1.2,-3,3,2.4,4,'vent'],
+ [5,.7,-16,3,1.4,2,'barrier'],[-5,.75,12,2,1.5,4,'barrier'],
+ [16,.72,5,4,1.44,3,'terrace'],...stairs(10.3,5,1,6)
+ ]),[0,1.6,0,5,3.2,4,'penthouse']];
+export const METRO=[...border(22,'tile'),...mirror([
+ [-10,1.6,-10,4,3.2,13,'train'],[10,1.6,6,4,3.2,13,'train'],
+ [-3,2.2,-10,1,4.4,1,'tile'],[3,2.2,-3,1,4.4,1,'tile'],
+ [16,1.4,-12,3,2.8,5,'vent'],[-3,.7,-16,3,1.4,1.2,'barrier'],
+ [8,.75,17,3,1.5,2,'barrier']
+ ]),[0,1.4,0,3,2.8,3,'tile']];
+export const MAPS={foundry:MAP,dust:DUST,frost:FROST,rooftop:ROOFTOP,metro:METRO};
+export const MAP_INFO={foundry:{half:22,spawn:18},dust:{half:22,spawn:18},frost:{half:34,spawn:30},rooftop:{half:22,spawn:18},metro:{half:22,spawn:18}};
+export const SKINS={standard:[1,1,1],blackout:[.48,.53,.58],desert:[1.35,1.12,.72],arctic:[1.65,1.75,1.85],crimson:[1.65,.53,.55]};
+export const MAP_NAMES={foundry:'The Foundry',dust:'Dust District',frost:'Frost',rooftop:'Rooftop',metro:'Metro'};
+export const MODES={classic:'Classic',aim:'Aim Duel',gun:'Gun Game',awp:'AWP Only',dm:'Deathmatch',random:'Random'};
 export const GUN_ORDER=[7,3,4,5,0,1,6,2,8];
 export const GRENADES=[{name:'Осколочная',price:300,color:[.40,.48,.30]},{name:'Световая',price:200,color:[.72,.76,.80]},{name:'Дымовая',price:300,color:[.34,.53,.60]},{name:'Зажигательная',price:400,color:[.82,.33,.15]}];
-export const eye=p=>p.y+(p.crouch?1.13:1.67);
+export const eye=p=>p.y+1.43-.45*(p.crouchBlend??Number(!!p.crouch))+.22*(p.aimBlend??Number(!!p.scope));
 const STEP=.26;
 export function floorHeight(x,z,map=MAP,max=Infinity,r=.25){let y=0;for(let [a,b,c,w,h,d,k] of map){let top=b+h/2;if((k==='stair'||k==='terrace'||k==='fountain')&&top<=max+1e-6&&Math.abs(x-a)<w/2+r&&Math.abs(z-c)<d/2+r)y=Math.max(y,top)}return y}
 export function blocked(x,z,y=0,r=.36,map=MAP){return map.some(([a,b,c,w,h,d,k])=>Math.abs(x-a)<w/2+r&&Math.abs(z-c)<d/2+r&&y<b+h/2&&y+1.1>b-h/2&&!(['stair','terrace','fountain'].includes(k)&&b+h/2<=y+STEP+1e-6))}
 export function move(p,dx,dz,map=MAP){if(!blocked(p.x+dx,p.z,p.y,.36,map)){p.x+=dx;let top=floorHeight(p.x,p.z,map,p.y+STEP,.36);if(top>p.y)p.y=top}if(!blocked(p.x,p.z+dz,p.y,.36,map)){p.z+=dz;let top=floorHeight(p.x,p.z,map,p.y+STEP,.36);if(top>p.y)p.y=top}}
-export function surfaceAt(x,z,y,map='foundry'){if(map==='dust')return y>.2||Math.abs(x)<4&&Math.abs(z)<12?'stone':'sand';return Math.abs(x)>14||Math.abs(z)>14?'metal':'stone'}
+export function surfaceAt(x,z,y,map='foundry'){if(map==='frost')return y>.25?'metal':'snow';if(map==='metro')return Math.abs(x)>7?'metal':'stone';if(map==='rooftop')return 'metal';if(map==='dust')return y>.2||Math.abs(x)<4&&Math.abs(z)<12?'stone':'sand';return Math.abs(x)>14||Math.abs(z)>14?'metal':'stone'}
 export function rayBox(o,d,b){let near=0,far=1;for(let i=0;i<3;i++){let lo=b[i]-b[i+3]/2, hi=b[i]+b[i+3]/2;if(Math.abs(d[i])<1e-8){if(o[i]<lo||o[i]>hi)return null;continue}let a=(lo-o[i])/d[i],c=(hi-o[i])/d[i];near=Math.max(near,Math.min(a,c));far=Math.min(far,Math.max(a,c));if(near>far)return null}return near}
 export function direction(yaw,pitch){return [Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)]}
 
-export const speed=i=>i.crouch?2.5:i.walk?3.2:6.5;
+export const speed=(i,w=7)=>(i.crouch?2.3:i.walk?3.05:6.3)*([.92,.94,.79,.97,1,.87,.76,1,1.08][w]??1);
+export function advancePlayer(p,i,dt,map=MAP){
+ let f=i.f||0,s=i.s||0,n=Math.max(1,Math.hypot(f,s)),v=speed(i,p.weapon),yaw=p.yaw||0;
+ p.crouch=!!i.crouch;p.walk=!!i.walk;p.scope=!!i.scope&&p.weapon!==8;
+ p.crouchBlend=(p.crouchBlend||0)+(Number(p.crouch)-(p.crouchBlend||0))*Math.min(1,dt*10);
+ p.aimBlend=(p.aimBlend||0)+(Number(p.scope)-(p.aimBlend||0))*Math.min(1,dt*12);
+ let floor=floorHeight(p.x,p.z,map,p.y+.26,.36),ground=p.y<=floor+.03&&(p.vy||0)<=0;
+ let accel=ground?(f||s?12:17):3.1,k=1-Math.exp(-dt*accel);
+ p.vx=(p.vx||0)+((Math.sin(yaw)*f+Math.cos(yaw)*s)*v/n-(p.vx||0))*k;
+ p.vz=(p.vz||0)+((-Math.cos(yaw)*f+Math.sin(yaw)*s)*v/n-(p.vz||0))*k;
+ let x=p.x,z=p.z;move(p,p.vx*dt,p.vz*dt,map);p.vx=(p.x-x)/Math.max(dt,.001);p.vz=(p.z-z)/Math.max(dt,.001);
+ floor=floorHeight(p.x,p.z,map,p.y+.26,.36);if(i.jump&&ground&&!p.crouch)p.vy=4.8;
+ p.vy=(p.vy||0)-15*dt;p.y=Math.max(floor,p.y+p.vy*dt);p.land=p.y<=floor+.001&&p.vy<-2.5?Math.min(1,-p.vy/7):0;
+ if(p.y<=floor+.001&&p.vy<0)p.vy=0;p.grounded=p.y<=floor+.001;p.moving=Math.hypot(p.vx,p.vz)>.2;
+}
+export function knifeHit(p,q,heavy=false){let dx=q.x-p.x,dz=q.z-p.z,dist=Math.hypot(dx,dz),a=Math.atan2(dx,-dz);if(q.hp<=0||dist>(heavy?1.65:1.95)||Math.abs(q.y-p.y)>.9||Math.cos(p.yaw-a)<(heavy?.77:.58))return 0;let rear=Math.cos(q.yaw-a)>.68;return heavy?(rear?125:67):(rear?70:38)}
+

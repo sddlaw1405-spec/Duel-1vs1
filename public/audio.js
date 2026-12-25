@@ -1,5 +1,5 @@
 // Original sound design, no external recordings or music. Separate envelopes and filter bands.
-export const SFX={knife:8,magOut:9,step:10,frag:11,flash:12,smoke:13,fire:14,impact:15,magIn:16,bolt:17,throw:18,bounce:19,stepStone:20,stepSand:24,stepMetal:28,shotgunLoad:32};
+export const SFX={knife:8,magOut:9,step:10,frag:11,flash:12,smoke:13,fire:14,impact:15,magIn:16,bolt:17,throw:18,bounce:19,stepStone:20,stepSand:24,stepMetal:28,shotgunLoad:32,stepSnow:33,wind:37,kill:38,headshot:39,heavyKnife:40,land:41};
 const guns=[
  [.27,112,.70,.90], [.19,156,.46,.78], [.49,68,.93,1], [.31,91,.83,.88],
  [.14,219,.28,.66],[.39,75,.88,.92],[.32,88,.78,.85],[.17,183,.43,.70]
@@ -41,7 +41,13 @@ export function makeSounds(ac){
   });
  }
  put(32,.17,(t,n,l,m)=>(m*.3+Math.sin(2*Math.PI*400*t)*.085)*env(t,.008,.035));
+ for(let k=0;k<4;k++)put(33+k,.38,(t,n,l,m,s)=>(s*.6+m*.24)*env(t,.025,.095)*(.55+.35*Math.sin(t*(85+k*11))**2)+l*.20*env(t-.06,.04,.09));
+ put(37,6,(t,n,l,m,s)=>l*.34*(.62+.3*Math.sin(t*1.7))+s*.06);
+ put(38,.23,(t,n,l,m)=>Math.sin(t*2*Math.PI*440)*env(t,.006,.07)*.18+Math.sin(t*2*Math.PI*660)*env(t-.06,.006,.06)*.14);
+ put(39,.24,(t,n,l,m)=>Math.sin(t*2*Math.PI*810)*env(t,.004,.07)*.18+Math.sin(t*2*Math.PI*1050)*env(t-.05,.005,.06)*.12);
+ put(40,.34,(t,n,l,m)=>m*.52*env(t,.065,.09));
+ put(41,.32,(t,n,l,m)=>l*.55*env(t,.025,.075));
  return sounds;
 }
-export function stepSound(surface,variation){return (surface==='sand'?SFX.stepSand:surface==='metal'?SFX.stepMetal:SFX.stepStone)+(variation%4+4)%4}
+export function stepSound(surface,variation){return (surface==='snow'?SFX.stepSnow:surface==='sand'?SFX.stepSand:surface==='metal'?SFX.stepMetal:SFX.stepStone)+(variation%4+4)%4}
 export function reloadCues(weapon){return weapon===5?[[.18,SFX.shotgunLoad],[.37,SFX.shotgunLoad],[.56,SFX.shotgunLoad],[.8,SFX.bolt]]:weapon===6?[[.12,SFX.bolt],[.31,SFX.magOut],[.64,SFX.magIn],[.86,SFX.bolt]]:[[.18,SFX.magOut],[.58,SFX.magIn],[.82,SFX.bolt]]}

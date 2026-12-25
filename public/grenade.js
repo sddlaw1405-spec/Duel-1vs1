@@ -17,7 +17,7 @@ export function stepGrenade(g,dt,map){
   g.v[1]-=13*dt;let remaining=dt,ground=false;
   for(let iter=0;iter<4&&remaining>1e-6;iter++){
    const d=g.v.map(v=>v*remaining);let h=null;if(d[1]<0&&g.o[1]+d[1]<R){h={t:Math.max(0,(R-g.o[1])/d[1]),axis:1,sign:1}}
-   for(let b of map){let box=(Math.abs(b[0])>=21.9||Math.abs(b[2])>=21.9)?[b[0],15,b[2],b[3],30,b[5]]:b;const q=sweep(g.o,d,box);if(q&&(!h||q.t<h.t))h=q}
+   for(let b of map){let box=(Math.max(b[3],b[5])>=42&&Math.min(b[3],b[5])<=1)?[b[0],15,b[2],b[3],30,b[5]]:b;const q=sweep(g.o,d,box);if(q&&(!h||q.t<h.t))h=q}
    if(!h){g.o=g.o.map((v,i)=>v+d[i]);break}
    g.o=g.o.map((v,i)=>v+d[i]*h.t);g.o[h.axis]+=h.sign*EPS;impact=Math.max(impact,Math.abs(g.v[h.axis]));ground=h.axis===1&&h.sign===1;
    g.v[h.axis]*=ground?-.32:-.55;for(let j=0;j<3;j++)if(j!==h.axis)g.v[j]*=ground?.77:.89;

@@ -20,7 +20,7 @@ export function buildModel(i){
  let body=[],mag=[],action=[],right=[],left=[],accent=colors[i],P=(...args)=>prism(body,...args),M=(...args)=>prism(mag,...args),A=(...args)=>prism(action,...args);
  const rifle=[0,1,2,4,5,6].includes(i),pistol=i===3||i===7,front=[-.53,-.48,-.64,-.25,-.35,-.65,-.60,-.23,-.27][i],rear=[.32,.30,.34,.12,.28,.34,.32,.11,.14][i];
  const receiver=[.44,.43,.49,.30,.34,.48,.56,.27,.25][i];
- if(i===8){P(0,-.015,.035,.075,.09,.24,rubber);for(let k=0;k<4;k++)P(0,-.015,.01+k*.045,.082,.097,.012,edge);P(0,.01,-.12,.15,.035,.05,steel);P(0,.012,-.29,.093,.027,.32,accent,{tip:.13});P(0,.024,-.26,.039,.014,.24,edge,{tip:.25})}
+ if(i===8){P(0,-.015,.035,.083,.10,.24,rubber);for(let k=0;k<5;k++)P(0,-.015,-.03+k*.041,.091,.105,.017,edge);P(0,.01,-.12,.17,.042,.065,steel);P(0,.012,-.30,.117,.034,.35,accent,{tip:.08});P(0,.026,-.28,.071,.013,.29,edge,{tip:.12});P(.046,.012,-.24,.026,.016,.17,steel,{tip:.3});P(0,-.015,.17,.103,.105,.041,steel)}
  else{
   // Extruded receiver, tapered housing, recessed panels, distinct moving upper components.
   P(0,0,0,.146,.119,receiver,accent);P(0,.054,.01,.139,.058,receiver*.88,steel);
