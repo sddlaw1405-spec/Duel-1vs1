@@ -1,5 +1,5 @@
 // Original sound design, no external recordings or music. Separate envelopes and filter bands.
-export const SFX={knife:8,magOut:9,step:10,frag:11,flash:12,smoke:13,fire:14,impact:15,magIn:16,bolt:17,throw:18,bounce:19,stepStone:20,stepSand:24,stepMetal:28,shotgunLoad:32,stepSnow:33,wind:37,kill:38,headshot:39,heavyKnife:40,land:41};
+export const SFX={knife:8,magOut:9,step:10,frag:11,flash:12,smoke:13,fire:14,impact:15,magIn:16,bolt:17,throw:18,bounce:19,stepStone:20,stepSand:24,stepMetal:28,shotgunLoad:32,stepSnow:33,wind:37,kill:38,headshot:39,heavyKnife:40,land:41,zombie:42};
 const guns=[
  [.27,112,.70,.90], [.19,156,.46,.78], [.49,68,.93,1], [.31,91,.83,.88],
  [.14,219,.28,.66],[.39,75,.88,.92],[.32,88,.78,.85],[.17,183,.43,.70]
@@ -47,6 +47,7 @@ export function makeSounds(ac){
  put(39,.24,(t,n,l,m)=>Math.sin(t*2*Math.PI*810)*env(t,.004,.07)*.18+Math.sin(t*2*Math.PI*1050)*env(t-.05,.005,.06)*.12);
  put(40,.34,(t,n,l,m)=>m*.52*env(t,.065,.09));
  put(41,.32,(t,n,l,m)=>l*.55*env(t,.025,.075));
+ put(42,.65,(t,n,l,m,s)=>(l*.5+Math.sin(t*2*Math.PI*(75+25*Math.sin(t*8)))*.12)*env(t,.075,.22));
  return sounds;
 }
 export function stepSound(surface,variation){return (surface==='snow'?SFX.stepSnow:surface==='sand'?SFX.stepSand:surface==='metal'?SFX.stepMetal:SFX.stepStone)+(variation%4+4)%4}

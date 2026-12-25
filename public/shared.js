@@ -1,3 +1,4 @@
+import {OVERWATCH,OFFICE,additions} from './levels.js';
 export const W=[
  {name:'Vandal R7',type:'Штурмовая',mag:30,reserve:90,damage:34,rate:105,reload:1750,spread:.012,kick:.017,velocity:95,auto:true,price:2700,optic:'iron',color:'#bb8452'},
  {name:'Spectre M4',type:'Карабин',mag:25,reserve:75,damage:29,rate:85,reload:1500,spread:.009,kick:.012,velocity:110,auto:true,price:2900,optic:'dot',color:'#80a9a8'},
@@ -60,20 +61,26 @@ export const METRO=[...border(22,'tile'),...mirror([
  [16,1.4,-12,3,2.8,5,'vent'],[-3,.7,-16,3,1.4,1.2,'barrier'],
  [8,.75,17,3,1.5,2,'barrier']
  ]),[0,1.4,0,3,2.8,3,'tile']];
-export const MAPS={foundry:MAP,dust:DUST,frost:FROST,rooftop:ROOFTOP,metro:METRO};
-export const MAP_INFO={foundry:{half:22,spawn:18},dust:{half:22,spawn:18},frost:{half:34,spawn:30},rooftop:{half:22,spawn:18},metro:{half:22,spawn:18}};
+export const MAPS={foundry:MAP,dust:DUST,frost:FROST,rooftop:ROOFTOP,metro:METRO,overwatch:OVERWATCH,office:OFFICE};
+for(let [name,boxes] of Object.entries(additions))MAPS[name].push(...boxes);
+export const MAP_INFO={foundry:{half:22,spawn:18},dust:{half:22,spawn:18},frost:{half:34,spawn:30},rooftop:{half:22,spawn:18},metro:{half:22,spawn:18},overwatch:{half:38,spawn:34},office:{half:22,spawn:18}};
 export const SKINS={standard:[1,1,1],blackout:[.48,.53,.58],desert:[1.35,1.12,.72],arctic:[1.65,1.75,1.85],crimson:[1.65,.53,.55]};
-export const MAP_NAMES={foundry:'The Foundry',dust:'Dust District',frost:'Frost',rooftop:'Rooftop',metro:'Metro'};
-export const MODES={classic:'Classic',aim:'Aim Duel',gun:'Gun Game',awp:'AWP Only',dm:'Deathmatch',random:'Random'};
+export const MAP_NAMES={foundry:'The Foundry',dust:'Dust District',frost:'Frost',rooftop:'Rooftop',metro:'Metro',overwatch:'Overwatch',office:'Office'};
+export const MODES={classic:'Classic',aim:'Aim Duel',gun:'Gun Game',awp:'AWP Only',dm:'Deathmatch',random:'Random',bomb:'Bomb Defusal',hill:'King of the Hill',flag:'Capture the Flag',pistol:'Pistol Only',blackout:'Blackout',roulette:'Roulette',survival:'Zombie Survival',endless:'Endless',extraction:'Extraction',infection:'Infection'};
+export const PVE=['survival','endless','extraction'];
+export const ECON=['classic','bomb','blackout',...PVE];
+export const CONTINUOUS=['dm','hill','flag'];
+export const DIFFICULTIES=['recruit','regular','veteran','elite'];
+export const ROLES=['rusher','defender','sniper','flanker','support'];;
 export const GUN_ORDER=[7,3,4,5,0,1,6,2,8];
 export const GRENADES=[{name:'Осколочная',price:300,color:[.40,.48,.30]},{name:'Световая',price:200,color:[.72,.76,.80]},{name:'Дымовая',price:300,color:[.34,.53,.60]},{name:'Зажигательная',price:400,color:[.82,.33,.15]}];
 export const eye=p=>p.y+1.43-.45*(p.crouchBlend??Number(!!p.crouch))+.22*(p.aimBlend??Number(!!p.scope));
 const STEP=.26;
-export function floorHeight(x,z,map=MAP,max=Infinity,r=.25){let y=0;for(let [a,b,c,w,h,d,k] of map){let top=b+h/2;if((k==='stair'||k==='terrace'||k==='fountain')&&top<=max+1e-6&&Math.abs(x-a)<w/2+r&&Math.abs(z-c)<d/2+r)y=Math.max(y,top)}return y}
-export function blocked(x,z,y=0,r=.36,map=MAP){return map.some(([a,b,c,w,h,d,k])=>Math.abs(x-a)<w/2+r&&Math.abs(z-c)<d/2+r&&y<b+h/2&&y+1.1>b-h/2&&!(['stair','terrace','fountain'].includes(k)&&b+h/2<=y+STEP+1e-6))}
+export function floorHeight(x,z,map=MAP,max=Infinity,r=.25){let y=0;for(let [a,b,c,w,h,d,k] of map){let top=b+h/2;if((['stair','terrace','fountain','deck','desk','crate','barrier'].includes(k))&&top<=max+1e-6&&Math.abs(x-a)<w/2+r&&Math.abs(z-c)<d/2+r)y=Math.max(y,top)}return y}
+export function blocked(x,z,y=0,r=.36,map=MAP){return map.some(([a,b,c,w,h,d,k])=>Math.abs(x-a)<w/2+r&&Math.abs(z-c)<d/2+r&&y<b+h/2&&y+1.6>b-h/2&&k!=='ladder'&&!(['stair','terrace','fountain','deck','desk','crate','barrier'].includes(k)&&b+h/2<=y+STEP+1e-6))}
 export function move(p,dx,dz,map=MAP){if(!blocked(p.x+dx,p.z,p.y,.36,map)){p.x+=dx;let top=floorHeight(p.x,p.z,map,p.y+STEP,.36);if(top>p.y)p.y=top}if(!blocked(p.x,p.z+dz,p.y,.36,map)){p.z+=dz;let top=floorHeight(p.x,p.z,map,p.y+STEP,.36);if(top>p.y)p.y=top}}
 export function surfaceAt(x,z,y,map='foundry'){if(map==='frost')return y>.25?'metal':'snow';if(map==='metro')return Math.abs(x)>7?'metal':'stone';if(map==='rooftop')return 'metal';if(map==='dust')return y>.2||Math.abs(x)<4&&Math.abs(z)<12?'stone':'sand';return Math.abs(x)>14||Math.abs(z)>14?'metal':'stone'}
-export function rayBox(o,d,b){let near=0,far=1;for(let i=0;i<3;i++){let lo=b[i]-b[i+3]/2, hi=b[i]+b[i+3]/2;if(Math.abs(d[i])<1e-8){if(o[i]<lo||o[i]>hi)return null;continue}let a=(lo-o[i])/d[i],c=(hi-o[i])/d[i];near=Math.max(near,Math.min(a,c));far=Math.min(far,Math.max(a,c));if(near>far)return null}return near}
+export function rayBox(o,d,b){if(b[6]==='ladder')return null;let near=0,far=1;for(let i=0;i<3;i++){let lo=b[i]-b[i+3]/2, hi=b[i]+b[i+3]/2;if(Math.abs(d[i])<1e-8){if(o[i]<lo||o[i]>hi)return null;continue}let a=(lo-o[i])/d[i],c=(hi-o[i])/d[i];near=Math.max(near,Math.min(a,c));far=Math.min(far,Math.max(a,c));if(near>far)return null}return near}
 export function direction(yaw,pitch){return [Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)]}
 
 export const speed=(i,w=7)=>(i.crouch?2.3:i.walk?3.05:6.3)*([.92,.94,.79,.97,1,.87,.76,1,1.08][w]??1);
@@ -86,9 +93,13 @@ export function advancePlayer(p,i,dt,map=MAP){
  let accel=ground?(f||s?12:17):3.1,k=1-Math.exp(-dt*accel);
  p.vx=(p.vx||0)+((Math.sin(yaw)*f+Math.cos(yaw)*s)*v/n-(p.vx||0))*k;
  p.vz=(p.vz||0)+((-Math.cos(yaw)*f+Math.sin(yaw)*s)*v/n-(p.vz||0))*k;
- let x=p.x,z=p.z;move(p,p.vx*dt,p.vz*dt,map);p.vx=(p.x-x)/Math.max(dt,.001);p.vz=(p.z-z)/Math.max(dt,.001);
+ let x=p.x,z=p.z;let ladder=map.find(b=>b[6]==='ladder'&&Math.hypot(p.x-b[0],p.z-b[2])<1.1&&p.y<b[1]+b[4]/2+.2);
+ if(i.climb&&ladder){p.y=Math.min(ladder[1]+ladder[4]/2,p.y+dt*2.7);p.vy=0;p.grounded=false;return}
+ // A short vault is only possible on low, walkable obstacles in front of the player.
+ if(i.jump&&ground&&f>0){let a=p.x+Math.sin(yaw)*.85,b=p.z-Math.cos(yaw)*.85,top=floorHeight(a,b,map,p.y+1.15,.22);if(top>p.y+.26&&!blocked(a,b,top,.36,map)){p.y=top;p.x=a;p.z=b;p.vy=0;i={...i,jump:false}}}
+ move(p,p.vx*dt,p.vz*dt,map);p.vx=(p.x-x)/Math.max(dt,.001);p.vz=(p.z-z)/Math.max(dt,.001);
  floor=floorHeight(p.x,p.z,map,p.y+.26,.36);if(i.jump&&ground&&!p.crouch)p.vy=4.8;
- p.vy=(p.vy||0)-15*dt;p.y=Math.max(floor,p.y+p.vy*dt);p.land=p.y<=floor+.001&&p.vy<-2.5?Math.min(1,-p.vy/7):0;
+ p.vy=(p.vy||0)-15*dt;let nextY=p.y+p.vy*dt;if(p.vy>0&&map.some(([x,y,z,w,h,d,k])=>k!=='ladder'&&Math.abs(p.x-x)<w/2+.25&&Math.abs(p.z-z)<d/2+.25&&p.y+1.65<=y-h/2+.03&&nextY+1.65>y-h/2)){p.vy=0;nextY=p.y}p.y=Math.max(floor,nextY);p.fallDamage=p.y<=floor+.001&&p.vy<-9?Math.round((-p.vy-9)*7):0;p.land=p.y<=floor+.001&&p.vy<-2.5?Math.min(1,-p.vy/7):0;
  if(p.y<=floor+.001&&p.vy<0)p.vy=0;p.grounded=p.y<=floor+.001;p.moving=Math.hypot(p.vx,p.vz)>.2;
 }
 export function knifeHit(p,q,heavy=false){let dx=q.x-p.x,dz=q.z-p.z,dist=Math.hypot(dx,dz),a=Math.atan2(dx,-dz);if(q.hp<=0||dist>(heavy?1.65:1.95)||Math.abs(q.y-p.y)>.9||Math.cos(p.yaw-a)<(heavy?.77:.58))return 0;let rear=Math.cos(q.yaw-a)>.68;return heavy?(rear?125:67):(rear?70:38)}
