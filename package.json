@@ -1,1 +1,1 @@
-{"name":"duel-1v1","version":"1.5.2","private":true,"type":"module","scripts":{"start":"node server.js","test":"node --test test.mjs","test:client":"node test-client.mjs","test:graphics":"node graphics-capture.mjs"},"engines":{"node":">=22"}}
+{"name":"duel-1v1","version":"1.6.0","private":true,"type":"module","scripts":{"start":"node server.js","test":"node --test test.mjs","test:client":"node test-client.mjs","test:graphics":"node graphics-capture.mjs"},"engines":{"node":">=22"}}

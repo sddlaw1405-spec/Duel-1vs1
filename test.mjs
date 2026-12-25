@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {Renderer} from './public/render.js';
 import {rayBox,blocked,move,W,direction,MAPS,GUN_ORDER,GRENADES,speed} from './public/shared.js';
-test('static arena batched into one draw call; adaptive frame size',()=>{let calls=[],g=new Proxy({getShaderParameter:()=>true,getProgramParameter:()=>true,getAttribLocation:(_,k)=>['a','n','tint'].indexOf(k),getUniformLocation:(_,k)=>k,createBuffer:()=>({}),drawArrays:(...a)=>calls.push(a)}, {get:(t,k)=>k in t?t[k]:(/^([A-Z_]+)$/.test(k)?1:()=>{})});globalThis.devicePixelRatio=1;let r=new Renderer({getContext:()=>g,clientWidth:1280,clientHeight:720,width:0,height:0});r.frame({x:0,y:2,z:18,yaw:0,pitch:0},[],null,[],[],null,0,false,false,false);assert.ok(r.staticCount>100);assert.equal(calls.length,1);assert.equal(calls[0][2],r.staticCount*36);assert.equal(r.drawCalls,1);calls.length=0;r.frame({x:0,y:2,z:18,yaw:0,pitch:0},[],null,[],[],null,0,false,false,false,'dust');assert.equal(calls.length,1);assert.ok(r.worlds.dust.staticCount>30);for(let i=0;i<9;i++)r.frame({x:0,y:2,z:18,yaw:0,pitch:0},[],'me',[],[],i,.8,true,true,false,'dust',[],[],.5);});
+test('static arena batched into one draw call; adaptive frame size',()=>{let calls=[],g=new Proxy({getShaderParameter:()=>true,getProgramParameter:()=>true,getAttribLocation:(_,k)=>['a','n','tint'].indexOf(k),getUniformLocation:(_,k)=>k,createBuffer:()=>({}),drawArrays:(...a)=>calls.push(a)}, {get:(t,k)=>k in t?t[k]:(/^([A-Z_]+)$/.test(k)?1:()=>{})});globalThis.devicePixelRatio=1;let r=new Renderer({getContext:()=>g,clientWidth:1280,clientHeight:720,width:0,height:0});r.frame({x:0,y:2,z:18,yaw:0,pitch:0},[],null,[],[],null,0,false,false,false);assert.ok(r.staticCount>100);assert.equal(calls.length,1);assert.equal(calls[0][2],r.worlds.foundry.count);assert.ok(calls[0][2]>=r.staticCount*36&&calls[0][2]<r.staticCount*150);assert.equal(r.drawCalls,1);calls.length=0;r.frame({x:0,y:2,z:18,yaw:0,pitch:0},[],null,[],[],null,0,false,false,false,'dust');assert.equal(calls.length,1);assert.ok(r.worlds.dust.staticCount>30);for(let i=0;i<9;i++)r.frame({x:0,y:2,z:18,yaw:0,pitch:0},[],'me',[],[],i,.8,true,true,false,'dust',[],[],.5);});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,ms=8000){let end=Date.now()+ms;while(Date.now()<end){let v=fn();if(v)return v;await sleep(20)}throw Error('timeout')}
 test('map collision and projectile intersection',()=>{assert.equal(blocked(0,0),true);assert.equal(blocked(0,18),false);assert.equal(rayBox([0,1,5],[0,0,-10],[0,1,0,2,2,2]),.4);assert.equal(rayBox([5,1,5],[0,0,-10],[0,1,0,2,2,2]),null);let p={x:0,z:3,y:0};move(p,0,-1.2);assert.equal(p.z,3);assert.equal(W.length,9);assert.equal(direction(0,0)[2],-1);assert.equal(GRENADES.length,4);assert.equal(new Set(GUN_ORDER).size,9);assert.equal(blocked(0,18,0,.36,MAPS.dust),false);assert.equal(blocked(-3,-4,0,.36,MAPS.dust),true);assert.ok(speed({walk:true})<speed({}));assert.ok(speed({crouch:true})<speed({walk:true}))});
@@ -146,4 +146,16 @@ test('radar never tracks live enemy movement, ignores knives and allies, expires
  radar.record({kind:'shot',id:'b',weapon:1,o:[2,1,3]},players,me,1000);enemy.x=20;enemy.z=19;
  assert.deepEqual(radar.visible(1500),[{x:2,y:1,z:3,until:3000}]);assert.deepEqual(radar.visible(3000),[]);
  radar.record({kind:'shot',id:'b',weapon:2,o:[5,1,6]},players,me,3100);radar.sync({...state,round:2,phase:'ready'},me);assert.deepEqual(radar.visible(3101),[]);
+});
+
+import {roundedVolume,beveledBox,materialFor} from './public/visuals.js';
+test('traversable building shells keep genuine interior and opposing door openings',()=>{
+ for(const [name,x,z,w,d,axis] of [['foundry',-10,-9,5,10,'z'],['dust',-12,-10,8,8,'x'],['frost',-15,-19,8,6,'x'],['rooftop',-11,-10,7,6,'x'],['metro',-10,-10,4,13,'z'],['overwatch',-6,-13,4,4,'z']]){
+  assert.equal(blocked(x,z,0,.36,MAPS[name]),false,name+' interior');
+  for(const s of [-1,1]){let p={x,y:0,z};for(let k=0;k<Math.ceil((axis==='x'?w:d)/2/.05)+10;k++)move(p,axis==='x'?s*.05:0,axis==='z'?s*.05:0,MAPS[name]);assert.ok(Math.abs((axis==='x'?p.x-x:p.z-z))>(axis==='x'?w:d)/2+.2,name+' doorway '+s);}
+ }
+});
+test('rounded mesh LODs are finite, progressively detailed and stay within the unit collider',()=>{
+ let counts=[];for(let sides of [6,10,14]){const mesh=roundedVolume(sides);counts.push(mesh.length);assert.equal(mesh.length%18,0);assert.ok(mesh.every(Number.isFinite));for(let i=0;i<mesh.length;i+=6){assert.ok(mesh.slice(i,i+3).every(v=>Math.abs(v)<=.50001));assert.ok(Math.abs(Math.hypot(...mesh.slice(i+3,i+6))-1)<.001);}}
+ assert.ok(counts[0]<counts[1]&&counts[1]<counts[2]);assert.ok(beveledBox().every(Number.isFinite));assert.notEqual(materialFor('masonry','dust'),materialFor('steelwall','foundry'));
 });

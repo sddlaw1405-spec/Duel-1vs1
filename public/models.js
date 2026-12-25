@@ -6,7 +6,7 @@ function tri(out,a,b,c,col){
 function face(out,a,b,c,d,col){tri(out,a,b,c,col);tri(out,a,c,d,col)}
 const ring=(w,h,cut=.18)=>[[-w/2+cut*w,-h/2],[w/2-cut*w,-h/2],[w/2,-h/2+cut*h],[w/2,h/2-cut*h],[w/2-cut*w,h/2],[-w/2+cut*w,h/2],[-w/2,h/2-cut*h],[-w/2,-h/2+cut*h]];
 function prism(out,x,y,z,w,h,d,col,{round=false,tip=1,roll=0}={}){
- let poly=round?Array.from({length:10},(_,i)=>[Math.cos(i*Math.PI/5)*w/2,Math.sin(i*Math.PI/5)*h/2]):ring(w,h),c=Math.cos(roll),s=Math.sin(roll);
+ let poly=round?Array.from({length:14},(_,i)=>[Math.cos(i*Math.PI/7)*w/2,Math.sin(i*Math.PI/7)*h/2]):ring(w,h),c=Math.cos(roll),s=Math.sin(roll);
  let ends=[-.5,.5].map((k,j)=>poly.map(([a,b])=>{let t=j?1:tip;return [x+(a*c-b*s)*t,y+(a*s+b*c)*t,z+k*d]}));
  for(let k=0;k<poly.length;k++){let j=(k+1)%poly.length;face(out,ends[0][k],ends[0][j],ends[1][j],ends[1][k],col)}
  for(let i=1;i<poly.length-1;i++){tri(out,ends[0][0],ends[0][i+1],ends[0][i],col);tri(out,ends[1][0],ends[1][i],ends[1][i+1],col)}
@@ -25,6 +25,7 @@ export function buildModel(i){
   // Extruded receiver, tapered housing, recessed panels, distinct moving upper components.
   P(0,0,0,.146,.119,receiver,accent);P(0,.054,.01,.139,.058,receiver*.88,steel);
   P(-.076,.007,.065,.012,.056,receiver*.53,dark);P(.076,.007,.065,.012,.056,receiver*.53,dark);
+  for(let side of [-1,1]){P(side*.078,.025,.02,.014,.025,receiver*.67,edge);for(let k=0;k<3;k++)P(side*.086,.036,-receiver*.26+k*receiver*.22,.013,.017,.024,steel,{round:true});P(side*.077,-.027,.06,.012,.019,receiver*.40,accent)}
   if(rifle){
    P(0,.01,front+.18,i===6?.19:.14,i===6?.15:.12,.26,i===0||i===5?tan:accent,{tip:.88});
    P(0,.022,front,.055,.055,.29,steel,{round:true});
@@ -48,8 +49,9 @@ export function buildModel(i){
  }
  // Arms and finger groups are separate articulated meshes with a cuff and knuckle panels.
  function hand(out,side){
-  segment(out,[side*.10,-.23,.35],[side*.025,-.065,.055],.094,.067,cloth,8);
-  segment(out,[side*.022,-.075,.075],[0,-.022,.02],.073,.067,glove,8);
+  segment(out,[side*.10,-.23,.35],[side*.025,-.065,.055],.094,.067,cloth,12);
+  segment(out,[side*.022,-.075,.075],[0,-.022,.02],.073,.067,glove,12);
+  prism(out,side*.075,-.18,.24,.18,.16,.045,seam,{round:true});
   prism(out,0,.008,0,.132,.105,.145,glove,{tip:.85});
   prism(out,0,.053,.015,.112,.027,.085,seam);
   for(let f=0;f<4;f++){let x=-.044+f*.029;segment(out,[x,.015,-.052],[x,-.035,-.075],.018,.016,glove,6);prism(out,x,.034,-.047,.024,.018,.04,seam)}

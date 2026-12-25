@@ -20,7 +20,7 @@ export function drawPreview(canvas,name){
  ctx.fillStyle='#111c21';ctx.fillRect(0,0,w,h);
  const ground=groundColors[name]||[.4,.4,.4],floor=[[-half,0,-half],[half,0,-half],[half,0,half],[-half,0,half]];
  poly(ctx,floor.map(p=>project(...p)),rgb(ground,.77));
- const boxes=MAPS[name].filter(([x,y,z,w,h,d,k])=>k!=='ceiling'&&k!=='ladder'&&Math.abs(x)<half-1&&Math.abs(z)<half-1).sort((a,b)=>(a[0]+a[2]+a[1]*.8)-(b[0]+b[2]+b[1]*.8));
+ const boxes=MAPS[name].filter(([x,y,z,w,h,d,k])=>k!=='ceiling'&&k!=='ladder'&&!(k==='deck'&&h<.25&&w>=3.8&&d>=3.8)&&Math.abs(x)<half-1&&Math.abs(z)<half-1).sort((a,b)=>(a[0]+a[2]+a[1]*.8)-(b[0]+b[2]+b[1]*.8));
  for(const [x,y,z,w,h,d,k] of boxes){
   const c=palette[k]||ground, x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2,y0=y-h/2,y1=y+h/2;
   const p=(a,b,c)=>project(a,b,c);

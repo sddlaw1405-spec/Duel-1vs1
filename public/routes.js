@@ -12,7 +12,7 @@ export const routeWalls={
   barrier(16,-9,.7,4.2,'house')
  ]),
  frost:paired([
-  barrier(-11,-15,.9,11,'bunker',3.3),barrier(-11,-5,6.6,.9,'bunker'),
+  barrier(-11,-13.6,.9,8,'bunker',3.3),barrier(-11,-5,6.6,.9,'bunker'),
   barrier(-24,4,8,1,'snowwall',3),barrier(5,-18,6,1,'bunker',3)
  ]),
  rooftop:paired([

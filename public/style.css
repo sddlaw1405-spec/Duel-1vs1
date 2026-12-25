@@ -78,3 +78,10 @@
 #roster{top:255px;left:28px;max-width:180px}
 @media(max-width:700px){#radar{top:80px;left:8px;width:110px}#roster{top:210px;left:8px;max-width:125px;font-size:10px}}
 @media(max-height:550px){#radar{width:112px;top:75px}#roster{top:207px;font-size:10px}}
+/* A full-width gallery keeps all arenas visible without a long two-column scroll. */
+#lobby:has(#menuMaps:not([hidden])) .intro{display:none}
+#lobby:has(#menuMaps:not([hidden])) .menu-layout{justify-content:center}
+#lobby:has(#menuMaps:not([hidden])) .menu-panel{width:min(980px,100%);flex-basis:min(980px,100%)}
+#lobby:has(#menuMaps:not([hidden])) .map-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:850px){#lobby:has(#menuMaps:not([hidden])) .map-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){#lobby:has(#menuMaps:not([hidden])) .map-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
