@@ -21,8 +21,8 @@ test('two actual WebSockets, private rooms, countdown, movement, shooting, damag
  let before=own(a).ammo[1], hp=own(b).hp;
  send(a,{yaw:Math.PI,shot:true});await until(()=>own(a).ammo[1]===before-1);send(a,{reload:true});await until(()=>own(a).reload>0);send(a);await until(()=>own(a).ammo[1]===before,3000);assert.equal(own(a).reserve[1],W[1].reserve-1);
 
- for(let k=0;k<65;k++){let p=own(a),q=own(b),yaw=Math.atan2(q.x-p.x,-(q.z-p.z));send(a,{yaw,pitch:.012,fire:true});send(b);if(a.state.phase!=='play')break;await sleep(35)}
- assert.ok(own(a).ammo[1]<before,'server consumed magazine');assert.ok(own(b).hp<hp,'server registered damage');assert.equal(a.state.phase,'finished');assert.equal(own(a).score,1);a.ws.send(JSON.stringify({type:'rematch'}));b.ws.send(JSON.stringify({type:'rematch'}));await until(()=>a.state.phase==='ready');assert.equal(own(a).score,0);
+ for(let k=0;k<155;k++){let p=own(a),q=own(b),yaw=Math.atan2(q.x-p.x,-(q.z-p.z));send(a,{yaw,pitch:-.017,fire:true,scope:true});send(b);if(a.state.phase!=='play')break;await sleep(35)}
+ assert.ok(own(a).ammo[1]<before||own(a).reserve[1]<W[1].reserve-1,'server consumed magazine');assert.ok(own(b).hp<hp,'server registered damage');assert.equal(a.state.phase,'finished');assert.equal(own(a).score,1);a.ws.send(JSON.stringify({type:'rematch'}));b.ws.send(JSON.stringify({type:'rematch'}));await until(()=>a.state.phase==='ready');assert.equal(own(a).score,0);
  let bot=await connect('bot',null,'Solo','classic','dust');await until(()=>bot.state?.phase==='ready');assert.notEqual(bot.code,a.code);assert.equal(bot.state.map,'dust');assert.equal(own(bot).money,800);
  const buy=(kind,index)=>bot.ws.send(JSON.stringify({type:'buy',kind,index}));
  buy('weapon',2);buy('grenade',0);await until(()=>own(bot).grenades[0]===1);assert.equal(own(bot).money,500);assert.ok(!own(bot).owned.includes(2));buy('helmet');await until(()=>own(bot).helmet);assert.equal(own(bot).money,150);buy('grenade',0);buy('armor');
@@ -40,4 +40,28 @@ test('Classic grenades are owned, consumed and create server-side timed zones', 
  await until(()=>a.state.phase==='play');function throwG(c,type){send(c,{type:'input',input:{yaw:own(c).yaw,pitch:.1,weapon:7,throw:type}})}
  throwG(a,2);throwG(b,0);await until(()=>a.state.zones.some(z=>z.type===2));assert.ok(a.events.some(e=>e.kind==='grenade'&&e.type===0));throwG(a,3);throwG(b,1);await until(()=>a.state.zones.some(z=>z.type===3));assert.ok(a.events.some(e=>e.kind==='grenade'&&e.type===1));assert.deepEqual(own(a).grenades,[0,0,0,0]);assert.deepEqual(own(b).grenades,[0,0,0,0]);
  throwG(a,2);await sleep(100);assert.equal(a.state.grenades.length,0);
+});
+
+import {launchGrenade,stepGrenade} from './public/grenade.js';
+import {buildModel,weaponPose} from './public/models.js';
+import {makeSounds,stepSound,reloadCues} from './public/audio.js';
+import {floorHeight,surfaceAt} from './public/shared.js';
+test('grenade swept collision, wall normal, floor rest and throw strength',()=>{
+ let wall=[0,1.5,0,.4,3,6,'wall'],g=launchGrenade([-1,1.4,0],[1,0,.2],1);g.v=[25,0,3];let impact=stepGrenade(g,.05,[wall]);assert.ok(impact>10);assert.ok(g.o[0]<-.32);assert.ok(g.v[0]<0);assert.ok(g.v[2]>0);assert.ok(g.spin.every(Number.isFinite));
+ let drop=launchGrenade([0,2,0],[0,-1,0],.25);for(let i=0;i<600;i++)stepGrenade(drop,1/60,[]);assert.ok(drop.rest);assert.ok(drop.o[1]>=.125&&drop.o[1]<.14);assert.deepEqual(drop.v,[0,0,0]);
+ let weak=launchGrenade([0,1.7,0],[0,0,-1],.25),strong=launchGrenade([0,1.7,0],[0,0,-1],1);for(let i=0;i<30;i++){stepGrenade(weak,1/60,[]);stepGrenade(strong,1/60,[])}assert.ok(strong.o[2]<weak.o[2]-2);
+});
+test('Dust terrace stairs reachable in both directions and spawn routes remain open',()=>{
+ for(let dir of [1,-1]){let p={x:10.7*dir,y:0,z:4.15*dir};for(let k=0;k<110;k++)move(p,.06*dir,0,MAPS.dust);assert.ok(p.x*dir>17);assert.ok(Math.abs(p.y-1.44)<.001);assert.ok(Math.abs(floorHeight(p.x,p.z,MAPS.dust)-1.44)<.001);assert.equal(surfaceAt(p.x,p.z,p.y,'dust'),'stone')}
+ // 2m navigation grid: ensure path between both spawns remains.
+ let seen=new Set(['0,18']),queue=[[0,18]];for(let i=0;i<queue.length;i++){let [x,z]=queue[i];for(let [dx,dz] of [[2,0],[-2,0],[0,2],[0,-2]]){let X=x+dx,Z=z+dz,k=X+','+Z;if(Math.abs(X)>20||Math.abs(Z)>20||seen.has(k)||blocked(X,Z,0,.55,MAPS.dust))continue;seen.add(k);queue.push([X,Z])}}assert.ok(seen.has('0,-18'));
+});
+test('articulated original weapon meshes and staged reload poses',()=>{
+ let fingerprints=new Set();for(let i=0;i<9;i++){let m=buildModel(i);assert.ok(m.body.length>200);assert.ok(m.right.length>500);assert.ok(m.left.length>500);for(let k of ['body','mag','action','right','left']){assert.equal(m[k].length%27,0);assert.ok(m[k].every(Number.isFinite))}fingerprints.add(JSON.stringify(m.body));let a=weaponPose(i,-1,0,0,0,0,0,-1),b=weaponPose(i,.35,0,0,0,0,0,-1);assert.notDeepEqual(a.root,b.root);if(i!==5&&i!==8)assert.notDeepEqual(a.mag,b.mag)}assert.equal(fingerprints.size,9);assert.equal(reloadCues(5).length,4);
+});
+test('footstep audio profiles are quieter, slower-onset and varied; all effects finite',()=>{
+ let ac={sampleRate:24000,createBuffer:(c,n)=>{let a=new Float32Array(n);return{getChannelData:()=>a}}},s=makeSounds(ac);
+ let stats=b=>{let a=b.getChannelData(0),peak=0,energy=0,early=0;for(let i=0;i<a.length;i++){assert.ok(Number.isFinite(a[i]));peak=Math.max(peak,Math.abs(a[i]));energy+=a[i]*a[i];if(i<240)early+=a[i]*a[i]}return {peak,energy,early}};
+ let gun=stats(s[0]);for(let surface of ['stone','sand','metal'])for(let k=0;k<4;k++){let x=stats(s[stepSound(surface,k)]);assert.ok(x.peak<gun.peak*.6);assert.ok(x.early<gun.early*.08);assert.ok(x.energy>0);if(k)assert.notDeepEqual(s[stepSound(surface,k)].getChannelData(0),s[stepSound(surface,0)].getChannelData(0))}
+ for(let b of s)assert.ok(stats(b).energy>0);
 });

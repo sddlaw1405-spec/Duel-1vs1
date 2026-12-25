@@ -18,11 +18,23 @@ export const MAP=[
  [5,1.15,-3,2.5,2.3,4,'rust'],[-5,1.15,3,2.5,2.3,4,'blue'],
  [-17,.7,-16,3,1.4,3,'crate'],[17,.7,16,3,1.4,3,'crate']
 ];
+// Mirrored blocks, a plaza, two side lanes and two raised terraces.
+const districtHalf=[
+ [-12,2.7,-10,8,5.4,8,'house'],[-16,2.35,1,7,4.7,7,'house'],
+ [11,3.15,-13,7,6.3,7,'house'],[-6,2.25,-15,4,4.5,4,'house'],
+ [-3,1.55,-4,4,3.1,5,'sand'],[8,1.38,-5,2.5,2.76,3.2,'sand'],
+ [-9,.82,13,3,1.64,2.5,'crate'],[4,.67,-16,2,1.34,2,'crate'],
+ [-5,1.05,9,.75,2.1,.85,'pillar'],[1,1.05,9,.75,2.1,.85,'pillar'],
+ [-2,3.05,9,6.9,.65,.85,'arch'],
+ [17.5,.72,4.15,4,1.44,2.7,'terrace'],
+ ...Array.from({length:6},(_,i)=>[11.76+i*.68,(i+1)*.12,4.15,.68,(i+1)*.24,2.05,'stair']),
+ [19.6,1.71,4.15,.22,.54,2.7,'parapet'],[17.5,1.71,5.58,4,.54,.22,'parapet'],
+ [-19,1.4,-5,.5,2.8,2.8,'sand']
+];
 export const DUST=[
- [-22,2.4,0,1,4.8,43,'sand'],[22,2.4,0,1,4.8,43,'sand'],[0,2.4,-22,45,4.8,1,'sand'],[0,2.4,22,45,4.8,1,'sand'],
- [-12,2,-9,7,4,8,'house'],[12,2,9,7,4,8,'house'],[12,2.4,-12,6,4.8,5,'house'],[-12,2.4,12,6,4.8,5,'house'],
- [-3,1.55,-4,4,3.1,7,'sand'],[3,1.55,4,4,3.1,7,'sand'],[-17,1.25,2,3,2.5,4,'house'],[17,1.25,-2,3,2.5,4,'house'],
- [4,.7,-15,3,1.4,3,'crate'],[-4,.7,15,3,1.4,3,'crate'],[-7,.6,-15,2,1.2,2,'crate'],[7,.6,15,2,1.2,2,'crate']
+ [-22,2.8,0,1,5.6,43,'sand'],[22,2.8,0,1,5.6,43,'sand'],[0,2.8,-22,45,5.6,1,'sand'],[0,2.8,22,45,5.6,1,'sand'],
+ ...districtHalf,...districtHalf.map(([x,y,z,w,h,d,k])=>[-x,y,-z,w,h,d,k]),
+ [0,.38,0,2.8,.76,2.8,'fountain'],[0,.85,0,.65,.94,.65,'fountain']
 ];
 export const MAPS={foundry:MAP,dust:DUST};
 export const MAP_NAMES={foundry:'The Foundry',dust:'Dust District'};
@@ -30,8 +42,11 @@ export const MODES={classic:'Classic',aim:'Aim Duel',gun:'Gun Game'};
 export const GUN_ORDER=[7,3,4,5,0,1,6,2,8];
 export const GRENADES=[{name:'Осколочная',price:300,color:[.40,.48,.30]},{name:'Световая',price:200,color:[.72,.76,.80]},{name:'Дымовая',price:300,color:[.34,.53,.60]},{name:'Зажигательная',price:400,color:[.82,.33,.15]}];
 export const eye=p=>p.y+(p.crouch?1.13:1.67);
-export function blocked(x,z,y=0,r=.36,map=MAP){return map.some(([a,b,c,w,h,d])=>Math.abs(x-a)<w/2+r&&Math.abs(z-c)<d/2+r&&y<b+h/2&&y+1.1>b-h/2)}
-export function move(p,dx,dz,map=MAP){if(!blocked(p.x+dx,p.z,p.y,.36,map))p.x+=dx;if(!blocked(p.x,p.z+dz,p.y,.36,map))p.z+=dz}
+const STEP=.26;
+export function floorHeight(x,z,map=MAP,max=Infinity,r=.25){let y=0;for(let [a,b,c,w,h,d,k] of map){let top=b+h/2;if((k==='stair'||k==='terrace'||k==='fountain')&&top<=max+1e-6&&Math.abs(x-a)<w/2+r&&Math.abs(z-c)<d/2+r)y=Math.max(y,top)}return y}
+export function blocked(x,z,y=0,r=.36,map=MAP){return map.some(([a,b,c,w,h,d,k])=>Math.abs(x-a)<w/2+r&&Math.abs(z-c)<d/2+r&&y<b+h/2&&y+1.1>b-h/2&&!(['stair','terrace','fountain'].includes(k)&&b+h/2<=y+STEP+1e-6))}
+export function move(p,dx,dz,map=MAP){if(!blocked(p.x+dx,p.z,p.y,.36,map)){p.x+=dx;let top=floorHeight(p.x,p.z,map,p.y+STEP,.36);if(top>p.y)p.y=top}if(!blocked(p.x,p.z+dz,p.y,.36,map)){p.z+=dz;let top=floorHeight(p.x,p.z,map,p.y+STEP,.36);if(top>p.y)p.y=top}}
+export function surfaceAt(x,z,y,map='foundry'){if(map==='dust')return y>.2||Math.abs(x)<4&&Math.abs(z)<12?'stone':'sand';return Math.abs(x)>14||Math.abs(z)>14?'metal':'stone'}
 export function rayBox(o,d,b){let near=0,far=1;for(let i=0;i<3;i++){let lo=b[i]-b[i+3]/2, hi=b[i]+b[i+3]/2;if(Math.abs(d[i])<1e-8){if(o[i]<lo||o[i]>hi)return null;continue}let a=(lo-o[i])/d[i],c=(hi-o[i])/d[i];near=Math.max(near,Math.min(a,c));far=Math.min(far,Math.max(a,c));if(near>far)return null}return near}
 export function direction(yaw,pitch){return [Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)]}
 
