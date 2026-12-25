@@ -87,3 +87,6 @@ AWP Only — снайперская винтовка и нож; Random — од�
 
 ### Tests in 1.5
 `npm test`: legacy regressions, elevation and fall physics, objective-state rules and concurrent genuine WebSocket sessions with 3v3/12 active infected (accelerated local test spawn only). `npm run test:client`: client module, mock DOM/WebGL/Audio, actual local WebSocket server and Survival lobby. `npm run test:graphics`: capture original WebGL commands for seven day and seven night scenes, first-person/defeat and 12-zombie scenes; output JSON in /tmp/duel15-gl.json for independent OpenGL playback. Browser hardware FPS is not asserted by these tests.
+
+## DUEL 1.5.1 — Menu refresh
+The home screen separates match creation, room joining, solo/bot play and personal settings. Match configuration shows only mode-relevant fields; advanced rules are collapsed. Invite links open the join screen automatically. No map, rendering, server or gameplay changes.
