@@ -85,6 +85,12 @@ export function blocked(x,z,y=0,r=.36,map=MAP){return map.some(([a,b,c,w,h,d,k])
 export function move(p,dx,dz,map=MAP){if(!blocked(p.x+dx,p.z,p.y,.36,map)){p.x+=dx;let top=floorHeight(p.x,p.z,map,p.y+STEP,.36);if(top>p.y)p.y=top}if(!blocked(p.x,p.z+dz,p.y,.36,map)){p.z+=dz;let top=floorHeight(p.x,p.z,map,p.y+STEP,.36);if(top>p.y)p.y=top}}
 export function surfaceAt(x,z,y,map='foundry'){if(map==='frost')return y>.25?'metal':'snow';if(map==='metro')return Math.abs(x)>7?'metal':'stone';if(map==='rooftop')return 'metal';if(map==='dust')return y>.2||Math.abs(x)<4&&Math.abs(z)<12?'stone':'sand';return Math.abs(x)>14||Math.abs(z)>14?'metal':'stone'}
 export function rayBox(o,d,b){if(b[6]==='ladder')return null;let near=0,far=1;for(let i=0;i<3;i++){let lo=b[i]-b[i+3]/2, hi=b[i]+b[i+3]/2;if(Math.abs(d[i])<1e-8){if(o[i]<lo||o[i]>hi)return null;continue}let a=(lo-o[i])/d[i],c=(hi-o[i])/d[i];near=Math.max(near,Math.min(a,c));far=Math.min(far,Math.max(a,c));if(near>far)return null}return near}
+// Shared authoritative lean: feet remain fixed; head and shoulders move laterally.
+export function leanOffset(p,factor=1){let l=(p.lean||0)*.52*factor,y=p.yaw||0;return [Math.cos(y)*l,0,Math.sin(y)*l]}
+export function eyePosition(p){let [x,,z]=leanOffset(p);return [p.x+x,eye(p),p.z+z]}
+export function leanLimit(p,sign,map=MAP){if(!sign)return 0;let limit=1;for(let [height,factor,pad] of [[eye(p),1,.19],[p.y+.99-.30*(p.crouchBlend||0),.55,.25]]){let d=[Math.cos(p.yaw||0)*sign*.52*factor,0,Math.sin(p.yaw||0)*sign*.52*factor];for(let b of map){if(b[6]==='ladder'||Math.abs(height-b[1])>b[4]/2+pad)continue;let k=rayBox([p.x,height,p.z],d,[b[0],b[1],b[2],b[3]+pad*2,b[4]+pad*2,b[5]+pad*2]);if(k!==null)limit=Math.min(limit,Math.max(0,k-.035))}}return limit}
+export function clampLean(p,map=MAP){let l=p.lean||0;p.lean=Math.sign(l)*Math.min(Math.abs(l),leanLimit(p,Math.sign(l),map));return p.lean}
+export function hitVolumes(p){let h=1.85-.57*(p.crouchBlend||0);return [['head',h-.15,.32,.48,1],['body',h*.58,h*.50,.72,.55],['legs',h*.19,h*.38,.64,0]].map(([zone,y,sz,width,f])=>{let [x,,z]=leanOffset(p,f);return [zone,[p.x+x,p.y+y,p.z+z,width,sz,width]]})}
 export function direction(yaw,pitch){return [Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)]}
 
 export const speed=(i,w=7)=>(i.crouch?2.3:i.walk?3.05:6.3)*([.92,.94,.79,.97,1,.87,.76,1,1.08][w]??1);
@@ -98,13 +104,13 @@ export function advancePlayer(p,i,dt,map=MAP){
  p.vx=(p.vx||0)+((Math.sin(yaw)*f+Math.cos(yaw)*s)*v/n-(p.vx||0))*k;
  p.vz=(p.vz||0)+((-Math.cos(yaw)*f+Math.sin(yaw)*s)*v/n-(p.vz||0))*k;
  let x=p.x,z=p.z;let ladder=map.find(b=>b[6]==='ladder'&&Math.hypot(p.x-b[0],p.z-b[2])<1.1&&p.y<b[1]+b[4]/2+.2);
- if(i.climb&&ladder){p.y=Math.min(ladder[1]+ladder[4]/2,p.y+dt*2.7);p.vy=0;p.grounded=false;return}
+ if(i.climb&&ladder){p.y=Math.min(ladder[1]+ladder[4]/2,p.y+dt*2.7);p.vy=0;p.grounded=false;p.lean=0;return}
  // A short vault is only possible on low, walkable obstacles in front of the player.
  if(i.jump&&ground&&f>0){let a=p.x+Math.sin(yaw)*.85,b=p.z-Math.cos(yaw)*.85,top=floorHeight(a,b,map,p.y+1.15,.22);if(top>p.y+.26&&!blocked(a,b,top,.36,map)){p.y=top;p.x=a;p.z=b;p.vy=0;i={...i,jump:false}}}
  move(p,p.vx*dt,p.vz*dt,map);p.vx=(p.x-x)/Math.max(dt,.001);p.vz=(p.z-z)/Math.max(dt,.001);
  floor=floorHeight(p.x,p.z,map,p.y+.26,.36);if(i.jump&&ground&&!p.crouch)p.vy=4.8;
  p.vy=(p.vy||0)-15*dt;let nextY=p.y+p.vy*dt;if(p.vy>0&&map.some(([x,y,z,w,h,d,k])=>k!=='ladder'&&Math.abs(p.x-x)<w/2+.25&&Math.abs(p.z-z)<d/2+.25&&p.y+1.65<=y-h/2+.03&&nextY+1.65>y-h/2)){p.vy=0;nextY=p.y}p.y=Math.max(floor,nextY);p.fallDamage=p.y<=floor+.001&&p.vy<-9?Math.round((-p.vy-9)*7):0;p.land=p.y<=floor+.001&&p.vy<-2.5?Math.min(1,-p.vy/7):0;
- if(p.y<=floor+.001&&p.vy<0)p.vy=0;p.grounded=p.y<=floor+.001;p.moving=Math.hypot(p.vx,p.vz)>.2;
+ if(p.y<=floor+.001&&p.vy<0)p.vy=0;p.grounded=p.y<=floor+.001;p.moving=Math.hypot(p.vx,p.vz)>.2;let target=p.grounded&&!p.zombie&&!p.infected?Math.sign(Number(i.lean)||0):0;p.lean=(p.lean||0)+(target-(p.lean||0))*(1-Math.exp(-dt*12));if(Math.abs(p.lean)<.001||!p.grounded)p.lean=0;clampLean(p,map);
 }
 export function knifeHit(p,q,heavy=false){let dx=q.x-p.x,dz=q.z-p.z,dist=Math.hypot(dx,dz),a=Math.atan2(dx,-dz);if(q.hp<=0||dist>(heavy?1.65:1.95)||Math.abs(q.y-p.y)>.9||Math.cos(p.yaw-a)<(heavy?.77:.58))return 0;let rear=Math.cos(q.yaw-a)>.68;return heavy?(rear?125:67):(rear?70:38)}
 

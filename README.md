@@ -27,7 +27,7 @@
 - ЛКМ — выстрел (автоматическое оружие — удержание).
 - ПКМ — прицеливание через мушку/целик, коллиматор или оптический прицел.
 - 1–9 — выбор доступного оружия; R — перезарядка; F — осмотр.
-- B — магазин во время закупки Classic; G — выбор гранаты; E — удерживать для набора силы, отпустить для броска (короткое нажатие — слабый бросок).
+- B — магазин во время закупки Classic; Q/E — тактический наклон; G — выбор гранаты; H — удерживать для набора силы, отпустить для броска (короткое нажатие — слабый бросок).
 - Shift — медленная бесшумная ходьба; Ctrl — присесть; Space — прыжок.
 - Escape — освободить указатель. Нажмите «Продолжить» для возврата.
 - Для игры необходим браузер с WebGL, клавиатура и мышь.
@@ -103,3 +103,9 @@ The home screen separates match creation, room joining, solo/bot play and person
 - Rounded character shapes, armor and head equipment, revised original weapon/hand details, distance-based mesh LOD and rear-camera actor culling. Performance/Balanced/Quality change procedural material detail, actor mesh complexity, snow count and existing adaptive resolution caps. Performance remains default. No skeletal rig, true baked lightmaps, general room occlusion or measured hardware FPS guarantee.
 - Wider map gallery with cutaway previews; all modes and radar behavior remain.
 - Run `npm test`, `npm run test:client`, `npm run test:graphics`. Optional real shader/geometry playback on Linux Mesa: `python graphics-verify.py` (EGL/GLES2 and Pillow required), produces /tmp/duel16-contact.png.
+
+## DUEL 1.6.1 — Weapon & Lean
+
+- Q/E: hold to lean left/right; release to return. Both keys cancel. Walls constrain head and shoulder movement; jumping disables lean. Server uses the same lean simulation for hits and projectile origins.
+- G selects grenades, H holds/releases (replaces E).
+- Nine original redesigned viewmodels, separate animated parts and aligned sights; map geometry and adaptive rendering unchanged.

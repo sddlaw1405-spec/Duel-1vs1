@@ -15,38 +15,62 @@ function segment(out,a,b,r1,r2,col,sides=8){let d=b.map((n,i)=>n-a[i]),l=Math.hy
  let r=[a,b].map((p,j)=>Array.from({length:sides},(_,i)=>p.map((x,k)=>x+(u[k]*Math.cos(i*2*Math.PI/sides)+v[k]*Math.sin(i*2*Math.PI/sides))*(j?r2:r1))));
  for(let i=0;i<sides;i++){let j=(i+1)%sides;face(out,r[0][i],r[0][j],r[1][j],r[1][i],col);tri(out,a,r[0][j],r[0][i],col);tri(out,b,r[1][i],r[1][j],col)}
 }
-const colors=[[.42,.25,.13],[.23,.32,.32],[.36,.40,.26],[.44,.45,.43],[.17,.23,.27],[.47,.31,.15],[.29,.34,.27],[.22,.25,.28],[.61,.68,.68]];
+// Each fictional weapon uses its own silhouette and surface palette. No additional draw calls.
+const palette=[[.42,.25,.13],[.19,.28,.29],[.37,.42,.29],[.45,.46,.43],[.16,.22,.27],[.49,.32,.17],[.31,.35,.27],[.23,.27,.31],[.61,.68,.68]];
+const sightHeight=[.137,.158,.18,.112,.148,.115,.145,.105,.15];
+function loft(out,sections,col){let rings=sections.map(([z,y,w,h])=>ring(w,h,.22).map(([x,v])=>[x,y+v,z]));for(let k=0;k<rings.length-1;k++)for(let j=0;j<8;j++){let n=(j+1)%8;face(out,rings[k][j],rings[k][n],rings[k+1][n],rings[k+1][j],j===3||j===4?col.map(v=>Math.min(1,v*1.14)):col)}for(let j=1;j<7;j++){tri(out,rings[0][0],rings[0][j+1],rings[0][j],col);let a=rings.at(-1);tri(out,a[0],a[j],a[j+1],col)}}
+function hollow(out,y,z,ro,ri,len,col){let rings=[-1,1].map(side=>[ro,ri].map(r=>Array.from({length:16},(_,i)=>[Math.cos(i*Math.PI/8)*r,y+Math.sin(i*Math.PI/8)*r,z+side*len/2])));for(let i=0;i<16;i++){let j=(i+1)%16;face(out,rings[0][0][i],rings[0][0][j],rings[1][0][j],rings[1][0][i],col);face(out,rings[0][1][j],rings[0][1][i],rings[1][1][i],rings[1][1][j],dark);for(let e=0;e<2;e++)face(out,rings[e][0][i],rings[e][1][i],rings[e][1][j],rings[e][0][j],edge)}}
 export function buildModel(i){
- let body=[],mag=[],action=[],right=[],left=[],accent=colors[i],P=(...args)=>prism(body,...args),M=(...args)=>prism(mag,...args),A=(...args)=>prism(action,...args);
- const rifle=[0,1,2,4,5,6].includes(i),pistol=i===3||i===7,front=[-.53,-.48,-.64,-.25,-.35,-.65,-.60,-.23,-.27][i],rear=[.32,.30,.34,.12,.28,.34,.32,.11,.14][i];
- const receiver=[.44,.43,.49,.30,.34,.48,.56,.27,.25][i];
- if(i===8){P(0,-.015,.035,.083,.10,.24,rubber);for(let k=0;k<5;k++)P(0,-.015,-.03+k*.041,.091,.105,.017,edge);P(0,.01,-.12,.17,.042,.065,steel);P(0,.012,-.30,.117,.034,.35,accent,{tip:.08});P(0,.026,-.28,.071,.013,.29,edge,{tip:.12});P(.046,.012,-.24,.026,.016,.17,steel,{tip:.3});P(0,-.015,.17,.103,.105,.041,steel)}
- else{
-  // Extruded receiver, tapered housing, recessed panels, distinct moving upper components.
-  P(0,0,0,.146,.119,receiver,accent);P(0,.054,.01,.139,.058,receiver*.88,steel);
-  P(-.076,.007,.065,.012,.056,receiver*.53,dark);P(.076,.007,.065,.012,.056,receiver*.53,dark);
-  for(let side of [-1,1]){P(side*.078,.025,.02,.014,.025,receiver*.67,edge);for(let k=0;k<3;k++)P(side*.086,.036,-receiver*.26+k*receiver*.22,.013,.017,.024,steel,{round:true});P(side*.077,-.027,.06,.012,.019,receiver*.40,accent)}
-  if(rifle){
-   P(0,.01,front+.18,i===6?.19:.14,i===6?.15:.12,.26,i===0||i===5?tan:accent,{tip:.88});
-   P(0,.022,front,.055,.055,.29,steel,{round:true});
-   P(0,.022,front-.12,i===4?.095:.074,i===4?.095:.074,i===4?.24:.12,dark,{round:true});
-   P(0,-.016,rear,.126,.115,.25,i===0||i===5?tan:accent,{tip:.85});
-   P(0,-.016,rear+.12,.13,.14,.045,rubber);
-   segment(body,[0,-.025,.10],[0,-.16,.14],.053,.048,rubber);
-   if(i!==5){P(0,-.11,.02,.105,.032,.18,dark);P(0,-.102,.087,.09,.08,.03,dark)}
-  }else if(pistol){P(0,.006,-.17,.13,.12,.20,accent);segment(body,[0,-.02,.08],[0,-.19,.12],.063,.054,rubber);P(0,-.11,-.006,.095,.028,.13,dark);P(0,-.071,-.056,.09,.09,.024,dark);P(0,.015,front,.049,.049,.07,dark,{round:true})}
-  if(i===0){M(0,-.14,.045,.086,.20,.13,steel,{tip:.82});M(0,-.242,.077,.088,.09,.135,steel);for(let j=0;j<3;j++)M(0,-.11-j*.045,.049,.092,.01,.138,edge);P(0,.015,-.24,.15,.14,.18,tan)}
-  if(i===1){M(0,-.17,.015,.087,.23,.14,dark,{tip:.92});M(0,-.277,.015,.095,.026,.148,rubber);for(let j=0;j<5;j++)P(0,.078,-.12-j*.055,.135,.022,.027,edge)}
-  if(i===2){M(0,-.108,.06,.10,.10,.14,dark);P(0,-.045,.22,.16,.12,.16,accent);P(0,.125,-.025,.15,.11,.09,steel);P(0,.18,-.045,.11,.11,.30,dark,{round:true});P(0,.18,-.20,.19,.19,.13,steel,{round:true});P(0,.18,.12,.15,.15,.10,steel,{round:true});P(0,.18,.174,.112,.112,.012,[.12,.29,.33],{round:true});P(0,.18,-.27,.15,.15,.018,[.18,.34,.37],{round:true});P(0,.25,-.025,.044,.036,.068,edge,{round:true})}
-  if(i===3||i===7){A(0,.064,-.035,i===3?.16:.13,.091,i===3?.36:.29,edge,{tip:.9});for(let j=0;j<5;j++)A(0,.069,.085-j*.022,.165,.072,.009,dark);M(0,-.185,.12,.092,.055,.094,steel);M(0,-.225,.13,.102,.018,.099,edge)}
-  if(i===4){M(0,-.155,-.035,.069,.24,.085,dark);M(0,-.261,-.035,.077,.021,.095,edge);P(0,.031,-.44,.092,.092,.24,dark,{round:true});P(0,.036,.27,.11,.07,.29,steel)}
-  if(i===5){A(0,-.031,-.37,.143,.12,.27,tan);for(let j=0;j<6;j++)A(0,-.031,-.26-j*.037,.151,.127,.013,dark);P(0,-.035,-.56,.055,.055,.28,steel,{round:true});P(0,.054,.09,.143,.065,.22,edge);M(0,-.105,.035,.06,.06,.11,[.66,.25,.12],{round:true})}
-  if(i===6){M(.035,-.17,.005,.23,.205,.28,accent);M(.034,-.26,.005,.24,.02,.29,edge);for(let j=0;j<4;j++)M(.035,-.095-j*.045,.005,.236,.014,.285,dark);A(0,.085,.02,.15,.045,.32,steel);for(let j=0;j<5;j++)P(.11,.015,-.07+j*.037,.07,.055,.024,tan)}
-  if(rifle&&i!==5&&i!==6){A(.076,.044,.085,.03,.025,.13,edge);A(.102,.043,.115,.056,.034,.035,dark)}
-  if(i===6)A(.105,.041,.14,.05,.024,.1,edge);
-  if(i!==2&&i!==1&&i!==4){P(0,.067,front+.13,.071,.052,.065,dark);P(0,.108,front+.13,.023,.078,.045,dark);P(0,.091,rear-.16,.12,.038,.065,dark);P(-.041,.124,rear-.16,.024,.052,.045,steel);P(.041,.124,rear-.16,.024,.052,.045,steel);P(0,.151,front+.13,.013,.012,.018,[.92,.85,.58])}
-  if(i===1||i===4){P(-.065,.147,.025,.028,.116,.103,dark);P(.065,.147,.025,.028,.116,.103,dark);P(0,.209,.025,.15,.032,.103,steel);P(0,.096,.025,.149,.032,.103,steel);P(0,.153,-.035,.008,.008,.012,[1,.15,.06]);}
+ let body=[],mag=[],action=[],right=[],left=[],accent=palette[i],P=(...a)=>prism(body,...a),M=(...a)=>prism(mag,...a),A=(...a)=>prism(action,...a),L=(a,c)=>loft(body,a,c),B=(a,b,r,t,c)=>segment(body,a,b,r,t,c);
+ let front=[-.72,-.67,-.90,-.31,-.52,-.87,-.79,-.28,-.48][i],rear=[.43,.43,.48,.16,.29,.48,.43,.15,.18][i],pistol=i===3||i===7;
+ const muzzle=(z,y=.028,r=.033)=>{hollow(body,y,z+.035,r,r*.49,.07,steel)};
+ const grip=(z=.12)=>{B([0,-.045,z],[0,-.21,z+.035],.065,.052,rubber);for(let j=0;j<5;j++)P(0,-.085-j*.022,z+.016+j*.004,.125-j*.004,.012,.073,edge)};
+ const irons=(y,zr,zf)=>{P(0,y-.045,zr,.104,.032,.066,dark);for(let side of [-1,1])P(side*.038,y-.012,zr,.024,.044,.036,steel);P(0,y-.049,zf,.063,.040,.048,dark);P(0,y-.016,zf,.017,.056,.024,steel);P(0,y+.012,zf,.016,.009,.014,[.82,.91,.65])};
+ const dot=(y,z,r)=>{P(0,y-r-.024,z,.13,.042,.11,steel);hollow(body,y,z,r,r*.72,.105,dark);P(0,y,z-.052,.009,.009,.009,[1,.27,.12])};
+ const ribs=(z,n,inc,w,h,y)=>{for(let k=0;k<n;k++)P(0,y,z-k*inc,w,h,.014,steel)};
+ if(i===0){ // warm furniture, asymmetrical long receiver and curved game magazine
+  L([[-.30,-.005,.13,.11],[-.19,0,.151,.137],[.19,0,.16,.14],[.24,-.01,.116,.10]],steel);
+  L([[-.51,.012,.105,.085],[-.43,.012,.15,.113],[-.23,.01,.16,.14]],accent);ribs(-.28,5,.037,.153,.025,.060);
+  L([[.19,-.02,.105,.08],[.26,-.04,.135,.11],[.43,-.055,.15,.16]],accent);P(0,-.055,.43,.15,.16,.035,rubber);
+  B([0,.028,-.48],[0,.028,front+.04],.029,.026,steel);muzzle(front);grip();irons(sightHeight[i],.14,-.59);
+  for(let k=0;k<5;k++)M(0,-.09-k*.037,.011+k*k*.004,.098,.065,.132,steel,{roll:-.045*k});M(0,-.26,.085,.107,.026,.148,rubber);A(.087,.025,.105,.048,.045,.080,edge);
+ }else if(i===1){ // angular carbine, open-frame stock and high dot housing
+  L([[-.29,.005,.14,.12],[-.13,.01,.17,.14],[.18,0,.15,.13],[.24,.015,.11,.09]],accent);
+  L([[-.49,.011,.106,.106],[-.42,.013,.142,.13],[-.22,.013,.151,.13]],dark);
+  ribs(-.20,7,.041,.14,.025,.088);for(let j=0;j<4;j++)for(let side of [-1,1])P(side*.073,.012,-.25-j*.048,.013,.035,.026,steel);
+  B([0,.015,.20],[0,.015,.42],.031,.028,steel);B([0,-.018,.23],[0,-.095,.42],.026,.028,accent);P(0,-.025,.43,.105,.155,.037,rubber);
+  B([0,.028,-.49],[0,.028,front+.035],.026,.025,steel);muzzle(front);grip();dot(sightHeight[i],.005,.066);
+  M(0,-.166,.015,.087,.22,.14,accent,{tip:.86});for(let j=0;j<3;j++)M(0,-.10-j*.055,.015,.095,.013,.145,edge);M(0,-.27,.015,.098,.027,.15,rubber);A(.089,.043,.115,.037,.029,.094,steel);
+ }else if(i===2){ // long, tapered precision silhouette, large optic
+  L([[-.48,-.01,.105,.09],[-.32,-.025,.15,.13],[-.12,-.025,.17,.14],[.19,-.019,.15,.12],[.48,-.055,.155,.15]],accent);
+  P(0,-.056,.48,.16,.16,.035,rubber);P(0,.068,.34,.125,.043,.18,rubber);B([0,.028,-.30],[0,.028,front+.04],.032,.023,steel,12);muzzle(front,.028,.044);
+  P(0,.035,.015,.143,.10,.34,steel);P(0,.103,-.105,.13,.06,.10,dark);P(0,.103,.10,.13,.06,.10,dark);
+  P(0,.18,-.045,.099,.099,.30,steel,{round:true});hollow(body,.18,-.23,.092,.073,.12,dark);hollow(body,.18,.13,.067,.053,.10,dark);P(0,.18,.071,.087,.087,.013,[.12,.31,.34],{round:true});P(0,.245,-.04,.055,.05,.058,edge,{round:true});P(.069,.18,-.04,.047,.048,.051,edge,{round:true});grip();M(0,-.112,.045,.11,.12,.17,dark);A(.098,.047,.13,.085,.035,.059,edge);
+ }else if(i===3||i===7){ // two clearly different handguns: heavy steel and compact polymer
+  let heavy=i===3,w=heavy?.151:.119,z=heavy?-.055:-.035;
+  L([[front+.035,-.015,w*.78,.075],[-.14,-.01,w,.09],[.11,-.012,w,.093],[.145,-.038,w*.88,.06]],heavy?steel:accent);
+  B([0,-.035,.059],[0,-.205,.108],heavy?.071:.059,heavy?.058:.047,rubber);for(let k=0;k<5;k++)P(0,-.072-k*.027,.082+k*.005,w*.79,.013,.084,heavy?edge:dark);
+  A(0,.052,z,w,.095,heavy?.41:.33,heavy?edge:steel,{tip:heavy?.89:.78});A(0,.085,z+.01,w*.77,.028,heavy?.37:.29,heavy?steel:accent);for(let k=0;k<(heavy?6:4);k++)for(let side of [-1,1])A(side*w*.49,.05,.096-k*.022,.014,.077,.009,dark);
+  P(0,-.104,-.018,w*.71,.022,.14,dark);P(0,-.077,-.077,w*.72,.065,.023,dark);muzzle(front,.045,heavy?.035:.028);irons(sightHeight[i],.117,front+.075);M(0,-.194,.106,w*.65,.06,.094,steel);M(0,-.227,.113,w*.77,.019,.106,rubber);
+ }else if(i===4){ // compact rounded SMG and short straight magazine
+  L([[-.25,.007,.13,.12],[-.16,.005,.17,.15],[.095,.005,.174,.15],[.16,-.02,.12,.10]],accent);
+  P(0,.021,-.305,.146,.139,.17,dark,{tip:.84});hollow(body,.028,front+.10,.049,.029,.20,steel);
+  for(let side of [-1,1]){B([side*.055,.032,.12],[side*.055,.032,.29],.018,.018,steel);P(side*.076,.01,-.14,.017,.065,.17,edge)}
+  P(0,-.013,.29,.115,.12,.035,rubber);grip(.095);dot(sightHeight[i],.02,.060);M(0,-.16,-.072,.075,.22,.09,dark);M(0,-.27,-.072,.09,.024,.10,edge);A(.096,.049,.042,.041,.028,.091,edge);
+ }else if(i===5){ // long wooden shotgun with separate moving fore-end
+  L([[-.27,.001,.12,.10],[-.15,.003,.151,.143],[.20,0,.145,.14],[.25,-.025,.10,.09]],steel);L([[.19,-.04,.10,.08],[.31,-.05,.14,.13],[.48,-.07,.15,.18]],accent);P(0,-.07,.48,.15,.18,.034,rubber);
+  B([0,.028,-.21],[0,.028,front+.038],.038,.033,steel);muzzle(front,.028,.042);B([0,-.052,-.19],[0,-.052,-.70],.033,.033,dark);A(0,-.048,-.37,.142,.135,.28,accent,{tip:.86});for(let j=0;j<7;j++)A(0,-.048,-.25-j*.037,.15,.14,.013,dark);grip();irons(sightHeight[i],.13,-.76);M(0,-.12,.03,.065,.06,.10,[.62,.26,.12],{round:true});
+ }else if(i===6){ // massive support weapon with side box and segmented shroud
+  L([[-.31,0,.15,.14],[-.21,0,.21,.17],[.22,0,.20,.17],[.30,-.012,.12,.10]],accent);L([[.22,-.015,.11,.11],[.33,-.057,.15,.14],[.43,-.055,.18,.18]],accent);P(0,-.055,.43,.18,.18,.035,rubber);
+  P(0,.018,-.36,.19,.16,.25,steel,{tip:.85});ribs(-.22,6,.043,.194,.035,.09);B([0,.028,-.44],[0,.028,front+.036],.041,.033,steel);muzzle(front,.028,.047);grip();irons(sightHeight[i],.16,-.57);
+  M(.042,-.16,-.005,.235,.21,.28,accent);M(.042,-.27,-.005,.244,.025,.29,steel);for(let j=0;j<4;j++)M(.042,-.09-j*.048,-.005,.242,.013,.288,dark);A(0,.086,.02,.19,.048,.35,edge);for(let j=0;j<5;j++)P(.12,.006,-.08+j*.037,.07,.045,.023,tan);B([-.07,.115,-.09],[-.07,.19,-.09],.016,.016,steel);B([-.07,.19,-.09],[.07,.19,-.09],.018,.018,rubber);
+ }else{ // distinct bevelled field blade, textured grip and curved edge
+  P(0,-.014,.055,.09,.105,.235,rubber);for(let k=0;k<6;k++)P(0,-.014,-.027+k*.031,.103,.112,.013,k%2?edge:steel);P(0,.0,-.085,.17,.039,.045,steel);
+  let edgeLine=[[-.055,-.10],[-.07,-.24],[-.05,-.38],[.025,-.48]],spine=[[.055,-.10],[.068,-.24],[.055,-.38],[.025,-.48]];
+  for(let k=0;k<3;k++){let a=edgeLine[k],b=edgeLine[k+1],c=spine[k],d=spine[k+1];let aa=[a[0],0,a[1]],bb=[b[0],0,b[1]],cc=[c[0],0,c[1]],dd=[d[0],0,d[1]],m=[(a[0]+c[0])*.5,.022,a[1]],n=[(b[0]+d[0])*.5,k===2?0:.022,b[1]];face(body,aa,bb,n,m,edge);face(body,m,n,dd,cc,accent);let u=[m[0],-.022,m[2]],v=[n[0],-n[1],n[2]];face(body,u,v,bb,aa,steel);face(body,cc,dd,v,u,accent)}
+  P(0,-.014,.18,.104,.114,.037,steel);
  }
+ for(let side of [-1,1])if(i!==8&&!pistol)for(let k=0;k<3;k++)P(side*.079,.026,.07-k*.042,.015,.017,.018,edge,{round:true});
  // Arms and finger groups are separate articulated meshes with a cuff and knuckle panels.
  function hand(out,side){
   segment(out,[side*.10,-.23,.35],[side*.025,-.065,.055],.094,.067,cloth,12);
@@ -71,7 +95,7 @@ export function weaponPose(i,p,shot,ads,bob,inspect,drop,throwP){
  let magOut=re?ramp(p,.12,.32)*(1-ramp(p,.48,.68)):0,action=re?ramp(p,.68,.79)*(1-ramp(p,.82,.95)):0;
  if(i===5){magOut=0;action=re?ramp(p,.64,.76)*(1-ramp(p,.85,1)):shot}
  if(i===6)action=re?ramp(p,.02,.18)*(1-ramp(p,.75,.93)):shot*.2;
- let root={x:.25*(1-ads)+bob+inspect*.13,y:-.235*(1-ads)-.15*ads+bob*.45-drop*.24+rr*.13-th*.26,z:-.65+shot*.065-rr*.27,rx:shot*.07-rr*.09-th*.45,ry:-.10*(1-ads)+rr*.40+inspect*.58,rz:rr*-.38+inspect*.25};
+ let root={x:.24*(1-ads)+bob+inspect*.13,y:-.175*(1-ads)-sightHeight[i]*ads+bob*.45-drop*.24+rr*.13-th*.26,z:-.65+shot*.065-rr*.27,rx:shot*.07-rr*.09-th*.45,ry:-.16*(1-ads)+rr*.40+inspect*.58,rz:rr*-.38+inspect*.25};
  let leftBase=isP?[-.035,-.075,.033]:[-.035,-.065,front];let leftReload=i===5?[.025,-.12,.03]:[.02,-.17,.035];let reach=re?ramp(p,.03,.21)*(1-ramp(p,.81,.98)):0;
  let left=leftBase.map((v,k)=>v*(1-reach)+leftReload[k]*reach);left[0]-=magOut*.12;left[1]-=magOut*.10;left[2]+=magOut*.08;
  return {root,mag:[-.11*magOut,-.13*magOut,.06*magOut,0,0,-.45*magOut],action:[0,i===6?.08*action:0,(i===5?.15:.09)*Math.max(action,shot*(isP?1:.2)),i===6?-.62*action:0,0,0],right:[...grip,0,0,-.1],left:[...left,0,.1,.15],showMag:i!==8,throwP:th};
