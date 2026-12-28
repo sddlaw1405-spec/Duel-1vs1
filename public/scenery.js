@@ -17,6 +17,8 @@ export function decorate(add,map,boxes){
     if(k==='officewall'){band(0,b+.95,len,.045,.02,[.45,.49,.46]);for(let u=-len/2+.65;u<len/2-.5;u+=3.8){band(u,b+1.55,.18,.24,.028,[.21,.28,.31]);band(u,b+1.59,.10,.08,.032,[.78,.82,.77])}}
     if(k==='steelwall'||k==='cladwall'){for(let u=-len/2+.7;u<len/2-.35;u+=2.7){band(u,top-.44,.43,.22,.025,[.21,.26,.27]);for(let j=-1;j<=1;j++)band(u,top-.44+j*.055,.36,.018,.032,[.52,.56,.54]);}}
    }
+   if(k==='officewall'&&h>2.5&&len>3){for(let u=-len/2+.9;u<len/2-.65;u+=2.4){band(u,b+1.57,1.15,.85,.025,[.28,.35,.36]);band(u,b+1.57,1.04,.74,.032,[.48,.57,.58]);band(u,b+1.57,.026,.76,.045,[.23,.29,.30]);band(u,b+1.12,1.22,.09,.08,[.58,.59,.56])}band(0,b+.48,len,.77,.018,[.51,.56,.54]);}
+   if(k==='masonry'&&h>3&&len>3){for(let u=-len/2+1;u<len/2-.6;u+=2.7){band(u,top-1.08,.94,1.02,.04,[.49,.38,.27]);band(u,top-1.08,.77,.83,.052,[.22,.30,.31]);band(u,top-1.61,1.06,.12,.16,[.78,.65,.49]);for(let a of [-.25,0,.25])band(u+a,top-1.08,.035,.83,.065,[.39,.31,.24]);}band(0,top-.12,len,.23,.13,[.68,.54,.39]);}
    if(k==='bunkerwall'&&h>1.6&&len>1.8){band(0,b+.6,len,.09,.03,[.55,.59,.55]);for(let u=-len/2+.4;u<len/2-.15;u+=2.2)band(u,top-.32,.18,.12,.07,[.73,.65,.40]);}
    // Static contact shadow strips, flush to the ground (not real-time shadow maps).
    if(b<.04&&h>1&&len>.7){let c=groundColors[map].map(v=>v*.72);for(let side of [-1,1])add(longX?x:x+side*(t/2+.16),.004,longX?z+side*(t/2+.16):z,longX?len+.25:.32,.008,longX?.32:len+.25,c)}
@@ -43,6 +45,13 @@ export function decorate(add,map,boxes){
  }
  if(map==='rooftop'){for(let i=0;i<32;i++){let a=i*2.399,r=30+i%4*4,h=5+(i*13%25),x=Math.sin(a)*r,z=Math.cos(a)*r;add(x,h/2-9,z,5,h,5,[.23,.29,.34]);for(let j=0;j<h-1;j+=2)for(let k=-1;k<=1;k++)add(x+k*1.3,j-8,z+2.52,.62,.75,.03,(i+j+k)%3?[.12,.21,.27]:[.74,.61,.34]);}for(let x of [-18,18])for(let z=-19;z<20;z+=4)add(x,.02,z,1.6,.035,.16,[.85,.65,.25]);}
  if(['office','metro','factory','parking','cargo'].includes(map)){for(let [x,y,z,w,h,d,k] of boxes){if(k!=='ceiling')continue;for(let i=-1;i<=1;i++)add(x+i*w*.25,y-h/2-.055,z,Math.min(w*.2,1.8),.11,.40,[.87,.88,.79]);}}
+ for(let [x,y,z,w,h,d,k] of boxes)if(k==='ceiling'){
+  const col=map==='office'?[.59,.63,.61]:map==='metro'?[.34,.40,.43]:[.30,.35,.34],bottom=y-h/2;
+  for(let u=-w/2+.35;u<w/2;u+=map==='office'?2.4:3.1)add(x+u,bottom-.09,z,.13,.18,d,col);
+  if(map!=='office')for(let v=-d/2+.35;v<d/2;v+=5)add(x,bottom-.17,z+v,w,.22,.21,col);
+ }
+ if(map==='parking'){for(let x of [-21,-7,0,14])for(let z=-20;z<20;z+=5){add(x,.013,z,2.4,.015,.10,[.76,.70,.47]);add(x-1.2,.013,z+1.6,.10,.015,3.2,[.76,.70,.47])}}
+ if(map==='office'){for(let x=-5;x<=5;x+=1.3)for(let z=-20;z<21;z+=1.3)add(x,.006,z,1.27,.010,1.27,((Math.round(x+z)%2)?[.40,.43,.42]:[.43,.46,.44]));}
  if(map==='metro'){for(let [x,y,z,w,h,d,k] of boxes){if(k!=='train')continue;for(let side of [-1,1])add(x+side*w*.4,.031,z,.10,.055,d+1.4,[.19,.24,.25]);for(let a=-d/2;a<d/2;a+=.75)add(x,.018,z+a,w+.3,.035,.16,[.32,.29,.26]);}}
  if(['factory','parking','cargo','oldtown'].includes(map)){for(let [x,y,z,w,h,d,k] of boxes){if(k==='machine'){add(x,y+h*.32,z-d*.51,w*.65,.22,.07,[.67,.68,.59]);add(x,y+h*.12,z-d*.52,w*.55,.39,.07,[.13,.19,.19]);}if(k==='steelwall'||k==='cladwall'){if(Math.max(w,d)>3)add(x,y-h*.33,z,w+.035,.15,d+.035,[.77,.57,.23]);}}}
  if(map==='foundry'||map==='dust'){for(let [x,y,z,w,h,d,k] of boxes)if(k==='crate'){for(let j=-w*.35;j<w*.4;j+=.30)add(x+j,y+h/2+.035,z,.055,.07,d*.85,[.28,.25,.19]);}}

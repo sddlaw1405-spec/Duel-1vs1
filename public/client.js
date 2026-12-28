@@ -1,4 +1,4 @@
-import {initMenu} from './menu.js?v=200';
+import {initMenu} from './menu.js?v=210';
 import {ShotRadar,Minimap} from './atlas.js';
 import {W,MAPS,MAP_NAMES,MODES,GRENADES,eye,eyePosition,clampLean,leanInput,leanRoll,recoverPlayer,move,speed,surfaceAt,rayBox,floorHeight,advancePlayer,direction,collisionMap,ECON} from './shared.js';
 import {makeSounds,stepSound,reloadCues,SFX} from './audio.js';

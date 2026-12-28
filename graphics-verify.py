@@ -28,6 +28,12 @@ link(prog);ok=I();programiv(prog,0x8B82,C.byref(ok))
 if not ok.value:
  log=C.create_string_buffer(8192);programlog(prog,8192,None,log);raise RuntimeError(log.value.decode())
 use(prog);enable=gl('Enable',None,U);enable(0x0B71)
+if 'atlas' in j:
+ tex=U();gl('GenTextures',None,I,C.POINTER(U))(1,C.byref(tex))
+ gl('BindTexture',None,U,U)(0x0DE1,tex)
+ raw=C.create_string_buffer(base64.b64decode(j['atlas']))
+ gl('TexImage2D',None,U,I,I,I,I,I,U,U,P)(0x0DE1,0,0x1908,*j['atlasSize'],0,0x1908,0x1401,raw)
+ for param,val in [(0x2801,0x2601),(0x2800,0x2601),(0x2802,0x812F),(0x2803,0x812F)]:gl('TexParameteri',None,U,U,I)(0x0DE1,param,val)
 gen=gl('GenBuffers',None,I,C.POINTER(U));bind=gl('BindBuffer',None,U,U);data=gl('BufferData',None,U,C.c_ssize_t,P,U);ids=(U*len(j['buffers']))();gen(len(ids),ids)
 for k,b in enumerate(j['buffers']):
  if b is None:continue

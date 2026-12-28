@@ -55,3 +55,10 @@ function makeGrid(name){let map=MAPS[name],h=MAP_INFO[name].half,step=1.5,nodes=
 export function route(name,p,target,t){let g=grids.get(name);if(!g){g=makeGrid(name);grids.set(name,g)}let nearest=(x,y,z)=>{let b=null,d=Infinity;let X=Math.round(x/g.step),Z=Math.round(z/g.step),near=[];for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)near.push(...(g.cells.get((X+i)+','+(Z+j))||[]));for(let n of near.length?near:g.nodes){let v=(n.x-x)**2+(n.z-z)**2+(n.y-y)**2*4;if(v<d){d=v;b=n}}return b};let start=nearest(p.x,p.y,p.z),end=nearest(target[0],target[1],target[2]);if(!start||!end)return target;let c=g.cache.get(end.id);if(!c||t-c.t>1800){let next=new Map([[end.id,end.id]]),q=[end.id];for(let k=0;k<q.length;k++)for(let id of g.nodes[q[k]].in)if(!next.has(id)){next.set(id,q[k]);q.push(id)}c={next,t};if(g.cache.size>=24)g.cache.delete(g.cache.keys().next().value);g.cache.set(end.id,c)}let n=g.nodes[c.next.get(start.id)];return n&&n!==start?[n.x,n.y,n.z]:target}
 
 export function prepareNav(name){if(!grids.has(name))grids.set(name,makeGrid(name))}
+
+// Inspect actual bot graph reachability, rather than accepting a finite fallback target.
+export function navCoverage(name){prepareNav(name);let g=grids.get(name),spawn=MAP_INFO[name].spawn,nearest=z=>g.nodes.reduce((a,b)=>a===null||b.x*b.x+(b.z-z)**2+b.y*b.y*4<a.x*a.x+(a.z-z)**2+a.y*a.y*4?b:a,null);
+ const reach=start=>{let seen=new Set([start.id]),q=[start.id];for(let i=0;i<q.length;i++)for(let id of g.nodes[q[i]].links)if(!seen.has(id)){seen.add(id);q.push(id)}return seen};
+ let a=nearest(spawn),b=nearest(-spawn),A=reach(a),B=reach(b),upper=g.nodes.filter(n=>n.y>2.8);
+ return {connected:A.has(b.id)&&B.has(a.id),nodes:g.nodes.length,reachable:A.size,upper:upper.length,upperReachable:upper.filter(n=>A.has(n.id)&&B.has(n.id)).length}
+}
