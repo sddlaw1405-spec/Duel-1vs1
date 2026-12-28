@@ -1,7 +1,7 @@
-// Procedural geometry/materials; no external assets, no runtime image downloads.
+// Material IDs for the photo atlas and low-poly supporting geometry.
 export const materialFor=(type,map)=>{
- if(type==='ground')return ({foundry:1,dust:2,frost:6,rooftop:1,metro:4,overwatch:1,office:4,factory:1,oldtown:2,parking:1,cargo:3}[map]||1);
- if(['steelwall','rust','blue','trainwall','vent','train','tower','rail','ladder'].includes(type))return 3;
+ if(type==='ground')return ({foundry:1,dust:2,frost:6,rooftop:1,metro:4,overwatch:1,office:4,factory:1,oldtown:10,parking:1,cargo:3}[map]||1);
+ if(['cladwall','steelwall','rust','blue','trainwall','vent','train','tower','rail','ladder'].includes(type))return 3;
  if(['masonry','sand','house','parapet','pillar','arch'].includes(type))return 2;
  if(['desk','crate'].includes(type))return 5;
  if(['tile','officewall'].includes(type))return 4;

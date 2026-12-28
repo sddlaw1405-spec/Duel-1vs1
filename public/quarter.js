@@ -36,6 +36,7 @@ export function frontage(add,b){
   const n=Math.floor(len/4.3);
   for(let j=0;j<n;j++){
    let u=len*((j+.5)/n-.5),v=h-1.69;
+   if(h>4.5){let v0=1.65;piece(u,v0,1.22,1.55,.085,wood);piece(u,v0,.99,1.30,.04,[.11,.16,.17],.09);piece(u,v0,.052,1.3,.04,cream,.135);piece(u,v0+.18,.99,.055,.04,cream,.135);piece(u,v0-.79,1.44,.14,.12,cream);for(let t of [-1,1])piece(u+t*.79,v0,.36,1.46,.06,paint);}
    piece(u,v,1.18,1.65,.045,wood);piece(u,v,.97,1.45,.05,[.07,.13,.15],.045);
    piece(u,v,.05,1.46,.05,cream,.10);piece(u,v+.21,1,.05,.05,cream,.1);
    for(let s of [-1,1])piece(u+s*.84,v,.46,1.53,.1,paint);

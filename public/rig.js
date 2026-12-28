@@ -9,8 +9,8 @@ export function operatorSkin(style,team,low){let m=operatorModel(style,team,low)
   let a=m[key];for(let i=0;i<a.length;i+=9){let y=a[i+1],b=first,c=second,w=1;if(key==='torso')w=clamp((y+.32)/.22);else if(key.endsWith('Leg')){w=clamp((y+.50)/.20);if(y<-.64){b=second;c=foot;w=clamp((y+.82)/.18)}}else if(key.endsWith('Arm'))w=clamp((y+.38)/.18);let v=[a[i]+base[0],y+base[1],a[i+2]+base[2],...a.slice(i+3,i+9),b,c,w];body.push(...v);if(foot!==undefined||key==='pelvis')legs.push(...v);}
  }return {body,legs};
 }
-export function poseBones(phase,amplitude,duck,air,lean,pitch,dead=false){let matrices=[],angles=Array.from({length:BONE_COUNT},()=>[0,0]);let s=Math.sin(phase),c=Math.cos(phase);
+export function poseBones(phase,amplitude,duck,air,lean,pitch,dead=false,imported=false){let matrices=[],angles=Array.from({length:BONE_COUNT},()=>[0,0]);let s=Math.sin(phase),c=Math.cos(phase);
  angles[1]=[duck*.20,-lean*.19];angles[2]=[pitch*.42,-lean*.10];
- for(let [side,thigh,shin,foot,arm,fore] of [[-1,3,4,11,7,8],[1,5,6,12,9,10]]){let swing=air?-.43:s*amplitude*side;angles[thigh]=[swing-duck*.65,side*.04];angles[shin]=[Math.max(0,-c*side)*amplitude*.85+duck*.90+(air?.48:0),0];angles[foot]=[-angles[shin][0]*.55-duck*.15,0];angles[arm]=[-.22+pitch*.45+s*amplitude*.12*side,-side*.12];angles[fore]=[-.12+pitch*.24,0]}
+ for(let [side,thigh,shin,foot,arm,fore] of [[-1,3,4,11,7,8],[1,5,6,12,9,10]]){let swing=air?-.43:s*amplitude*side;angles[thigh]=[swing-duck*.65,side*.04];angles[shin]=[Math.max(0,-c*side)*amplitude*.85+duck*.90+(air?.48:0),0];angles[foot]=[-angles[shin][0]*.55-duck*.15,0];angles[arm]=[imported?.54+pitch*.45+s*amplitude*.10*side:-.22+pitch*.45+s*amplitude*.12*side,-side*(imported?.30:.12)];angles[fore]=[imported?.82+pitch*.22:-.12+pitch*.24,-side*(imported?.10:0)]}
  for(let i=0;i<BONE_COUNT;i++){let p=pivots[i],local=mul(T(...p),mul(rx(angles[i][0]),mul(rz(angles[i][1]),T(...p.map(v=>-v)))));if(i===0)local=mul(T(lean*.24,-duck*.32+(dead?0:Math.abs(c)*amplitude*.035),duck*.07),local);matrices.push(parents[i]<0?local:mul(matrices[parents[i]],local))}return new Float32Array(matrices.flat());
 }

@@ -49,7 +49,7 @@ export function botGoal(r,p){let o=r.objective;if(!o)return null;if(p.command===
 // A cached multi-height grid, with stair/ladder waypoints and reverse route fields.
 const grids=new Map();
 function makeGrid(name){let map=MAPS[name],h=MAP_INFO[name].half,step=1.5,nodes=[],cells=new Map();function add(x,z,y){let key=Math.round(x/step)+','+Math.round(z/step),a=cells.get(key)||[];if(a.some(n=>Math.abs(n.y-y)<.15&&Math.hypot(n.x-x,n.z-z)<.28))return;let n={x,y,z,id:nodes.length,links:[]};nodes.push(n);a.push(n);cells.set(key,a)}
- const surface=(x,z)=>{let y=0;for(let b of map)if(['deck','ramp','stair','terrace'].includes(b[6])&&Math.abs(x-b[0])<=b[3]/2+.04&&Math.abs(z-b[2])<=b[5]/2+.04)y=Math.max(y,topAt(b,x,z));return y};
+ const surface=(x,z)=>{let y=0;for(let b of map)if(['deck','ramp','stair','terrace'].includes(b[6])&&Math.abs(x-b[0])<=b[3]/2+.36&&Math.abs(z-b[2])<=b[5]/2+.36)y=Math.max(y,topAt(b,x,z));return y};
  for(let x=-h+1.5;x<h-1;x+=step)for(let z=-h+1.5;z<h-1;z+=step){let y=surface(x,z);if(!solidOverlap(x,z,y,.36,map))add(x,z,y)}
  for(let b of map)if(b[6]==='ramp'||b[6]==='deck'){let axis=b[6]==='ramp'?Math.abs(b[7])-1:1;for(let t=-b[5]/2+.23;t<b[5]/2;t+=.65){let x=b[0],z=b[2]+t,y=surface(x,z);if(!solidOverlap(x,z,y,.36,map))add(x,z,y)}}
  for(let a of nodes){let X=Math.round(a.x/step),Z=Math.round(a.z/step);for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let b of cells.get((X+dx)+','+(Z+dz))||[]){if(a===b||Math.hypot(a.x-b.x,a.z-b.z)>2.2||Math.abs(b.y-a.y)>.78)continue;let ok=true;for(let k=1;k<=5;k++){let x=a.x+(b.x-a.x)*k/5,z=a.z+(b.z-a.z)*k/5,y=surface(x,z);if(Math.abs(y-(a.y+(b.y-a.y)*k/5))>.40||solidOverlap(x,z,y,.36,map)){ok=false;break}}if(ok)a.links.push(b.id)}}

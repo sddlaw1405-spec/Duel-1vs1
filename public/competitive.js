@@ -1,3 +1,4 @@
+import {compileDistrict} from './districts.js';
 // Original competitive layouts. Each site has distinct building footprints, bends and route widths.
 // Blocks: x,z,width,depth,height,material. Partitions: axis,constant,lo,hi,open-center,width.
 const layouts={
@@ -28,23 +29,7 @@ for(const [name,p] of Object.entries(layouts)){
  const borderH=p.indoor?7.4:5.5;for(let s of [-1,1]){wall('x',s*h,-h,h,undefined,0,false,borderH);wall('z',s*h,-h,h,undefined,0,false,borderH)}
  // Both teams begin behind cover with two side exits. No direct mid sightline.
  for(let team=0;team<2;team++){let s=team?-1:1,x=p.spawnX[team];solid(x,s*(h-5.7),name==='overwatch'?10:6.4,.48,3.3,p.wall);}
- for(let a of p.buildings){let [x,z,w,d,height,type]=a;if(['officewall','tile','penthouse'].includes(type)||(['foundry','factory'].includes(name)&&type==='steelwall')){let sw=Math.min(2.5,w-.7),sd=Math.min(2.7,d-.7);wall('z',z-d/2,x-w/2,x+w/2,x,sw,false,height);wall('z',z+d/2,x-w/2,x+w/2,x,sw,false,height);wall('x',x-w/2,z-d/2,z+d/2,undefined,0,false,height);wall('x',x+w/2,z-d/2,z+d/2,z,sd,false,height);box(x,height+.13,z,w,.26,d,'ceiling')}else solid(...a)}for(let a of p.cover)solid(...a);
- if(name==='oldtown'){
-  // Covered market alley connects the courtyard to the western lane; solid columns and roof.
-  box(-10.8,3.83,1.3,4.0,.3,5.0,'ceiling');
-  for(let z of [-1,3.6])box(-12.6,1.86,z,.46,3.72,.46,'pillar');
-  // Stone room with three exits at the south-west corner.
-  wall('z',-13.2,-16,-11.2,-13.6,2.4,false,3.8);
-  wall('z',-9.2,-16,-11.2,-13.6,2.4,false,3.8);
-  wall('x',-16,-13.2,-9.2,-11.2,2.3,false,3.8);
-  box(-13.6,3.95,-11.2,4.8,.3,4,'ceiling');
- }
-
- for(let [i,a] of p.partitions.entries())wall(...a,i<2);
- // A raised lane with continuous inclined approaches, never staircase steps.
- let x=p.r*(h-2.7),w=3.2,top=1.8,deckLength=name==='overwatch'?12:5,run=6;
- box(x,top/2,0,w,top,deckLength,'deck');
- for(let s of [-1,1])box(x,top/2,s*(deckLength/2+run/2),w,top,run,'ramp',-s*2);
+ compileDistrict(name,p,box,wall,MAP_INFO[name],doors);
  // architecture: clear sky or complete enclosed shell, and protected alcoves rather than free-floating roofs.
  if(p.indoor)box(0,7.23,0,2*h+.4,.26,2*h+.4,'ceiling');
 }
