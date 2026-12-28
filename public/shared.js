@@ -7,8 +7,19 @@ export const W=[
  {name:'Hammer 12',type:'Дробовик',mag:6,reserve:24,damage:17,rate:720,reload:1950,spread:.085,kick:.045,velocity:75,auto:false,pellets:7,price:1550,optic:'iron',color:'#a47b49'},
  {name:'Titan MG',type:'Пулемёт',mag:60,reserve:120,damage:30,rate:94,reload:2950,spread:.023,kick:.019,velocity:100,auto:true,price:3800,optic:'iron',color:'#6e7567'},
  {name:'Sidekick 9',type:'Пистолет',mag:15,reserve:45,damage:24,rate:190,reload:1150,spread:.016,kick:.014,velocity:80,auto:false,price:0,optic:'iron',color:'#525965'},
- {name:'Edge',type:'Нож',mag:0,reserve:0,damage:45,rate:550,reload:0,spread:0,kick:0,velocity:0,auto:false,price:0,optic:'none',color:'#a7bac1'}
+ {name:'Edge',type:'Нож',mag:0,reserve:0,damage:45,rate:550,reload:0,spread:0,kick:0,velocity:0,auto:false,price:0,optic:'none',color:'#a7bac1'},
+ {name:'Vector C9',type:'ПП',mag:24,reserve:96,damage:24,rate:65,reload:1510,spread:.017,kick:.011,velocity:87,auto:true,price:1600,optic:'dot',color:'#637d82'},
+ {name:'Raven DMR',type:'Винтовка',mag:12,reserve:48,damage:46,rate:285,reload:2020,spread:.008,kick:.032,velocity:126,auto:false,price:3100,optic:'dot',color:'#8c8b74'},
+ {name:'Falcon 45',type:'Пистолет',mag:10,reserve:40,damage:35,rate:245,reload:1380,spread:.013,kick:.024,velocity:90,auto:false,price:500,optic:'iron',color:'#73848c'}
 ];
+export const OPERATORS={recon:'Recon',assault:'Assault',urban:'Urban',winter:'Winter'};
+export const PRIMARY=W.map((_,i)=>i).filter(i=>i!==8&&W[i].type!=='Пистолет');
+export const SECONDARY=W.map((_,i)=>i).filter(i=>W[i].type==='Пистолет');
+export const FIREARMS=W.map((_,i)=>i).filter(i=>i!==8);
+export const weaponSlot=i=>i===8?0:SECONDARY.includes(i)?2:1;
+export function inventoryOrder(owned){return [...owned].filter(i=>W[i]).sort((a,b)=>(weaponSlot(a)||3)-(weaponSlot(b)||3)||a-b)}
+export function selectSlot(owned,current,slot){let list=inventoryOrder(owned).filter(i=>weaponSlot(i)===slot);return list.length?list[(list.indexOf(current)+1)%list.length]:current}
+export function cycleWeapon(owned,current,dir){let list=inventoryOrder(owned);return list.length?list[(Math.max(0,list.indexOf(current))+Math.sign(dir)+list.length)%list.length]:current}
 export {MAPS,MAP_INFO,MAP_NAMES,DOORS,collisionMap} from './competitive.js';
 import {MAPS,MAP_INFO} from './competitive.js';
 export const {foundry:MAP,dust:DUST,frost:FROST,rooftop:ROOFTOP,metro:METRO}=MAPS;
@@ -19,7 +30,7 @@ export const ECON=['classic','bomb','blackout','wingman','hardcore','tournament'
 export const CONTINUOUS=['dm','hill','flag'];
 export const DIFFICULTIES=['recruit','regular','veteran','elite'];
 export const ROLES=['rusher','defender','sniper','flanker','support'];;
-export const GUN_ORDER=[7,3,4,5,0,1,6,2,8];
+export const GUN_ORDER=[7,11,3,4,9,5,0,1,10,6,2,8];
 export const GRENADES=[{name:'Осколочная',price:300,color:[.40,.48,.30]},{name:'Световая',price:200,color:[.72,.76,.80]},{name:'Дымовая',price:300,color:[.34,.53,.60]},{name:'Зажигательная',price:400,color:[.82,.33,.15]}];
 export const eye=p=>p.y+1.43-.45*(p.crouchBlend??Number(!!p.crouch))+.22*(p.aimBlend??Number(!!p.scope));
 const STEP=.26, EPS=.00001, WALKABLE=new Set(['stair','terrace','fountain','deck','desk','crate','barrier','bench']);
@@ -30,7 +41,7 @@ export function supportHeight(x,z,map=MAP,max=Infinity,r=.25){let y=0;for(let b 
 export function solidOverlap(x,z,y,r=.36,map=MAP,height=1.65){return map.some(b=>b[6]!=='ladder'&&reaches(x,z,b,r)&&y<b[1]+b[4]/2-EPS&&y+height>b[1]-b[4]/2+EPS)}
 export function blocked(x,z,y=0,r=.36,map=MAP){let top=floorHeight(x,z,map,y+STEP,r);return solidOverlap(x,z,Math.max(y,top),r,map)}
 const bounds=new Map(Object.entries(MAPS).map(([name,map])=>[map,MAP_INFO[name].half-.9]));
-const mapBound=map=>bounds.get(map)??(map.length&&map[0][3]===.4&&map[0][0]<-10?Math.abs(map[0][0])-.9:undefined);
+const mapBound=map=>bounds.get(map)??(map.length&&map[0][3]<=.4&&map[0][0]<-10?Math.abs(map[0][0])-.9:undefined);
 export function recoverPlayer(p,map=MAP){let h=mapBound(map);if(h){p.x=Math.max(-h,Math.min(h,p.x));p.z=Math.max(-h,Math.min(h,p.z))}if(!solidOverlap(p.x,p.z,p.y,.36,map))return true;
  // Never teleport through a wall intentionally: prefer the previous collision-free position.
  let a=p.safe;if(a&&Math.hypot(a[0]-p.x,a[2]-p.z)<3&&Math.abs(a[1]-p.y)<2&&!solidOverlap(a[0],a[2],a[1],.36,map)){[p.x,p.y,p.z]=a;p.vx=p.vz=p.vy=0;return true}
@@ -54,7 +65,7 @@ export function clampLean(p,map=MAP){let l=p.lean||0;p.lean=Math.sign(l)*Math.mi
 export function hitVolumes(p){let h=1.85-.57*(p.crouchBlend||0);return [['head',h-.15,.32,.48,1],['body',h*.58,h*.50,.72,.55],['legs',h*.19,h*.38,.64,0]].map(([zone,y,sz,width,f])=>{let [x,,z]=leanOffset(p,f);return [zone,[p.x+x,p.y+y,p.z+z,width,sz,width]]})}
 export function direction(yaw,pitch){return [Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)]}
 
-export const speed=(i,w=7)=>(i.crouch?2.3:i.walk?3.05:6.3)*([.92,.94,.79,.97,1,.87,.76,1,1.08][w]??1);
+export const speed=(i,w=7)=>(i.crouch?2.3:i.walk?3.05:6.3)*([.92,.94,.79,.97,1,.87,.76,1,1.08,1.03,.86,.98][w]??1);
 export function advancePlayer(p,i,dt,map=MAP){
  let f=i.f||0,s=i.s||0,n=Math.max(1,Math.hypot(f,s)),v=speed(i,p.weapon),yaw=p.yaw||0;
  p.stamina=p.stamina??100;p.sprinting=!!i.sprint&&f>.1&&!i.walk&&!i.crouch&&!i.scope&&!i.lean&&(p.stamina>12||p.sprinting&&p.stamina>0);p.stamina=Math.max(0,Math.min(100,p.stamina+dt*(p.sprinting?-25:14)));if(p.sprinting)v*=1.38;
@@ -62,17 +73,18 @@ export function advancePlayer(p,i,dt,map=MAP){
  p.crouchBlend=(p.crouchBlend||0)+(Number(p.crouch)-(p.crouchBlend||0))*Math.min(1,dt*10);
  p.aimBlend=(p.aimBlend||0)+(Number(p.scope)-(p.aimBlend||0))*Math.min(1,dt*12);
  recoverPlayer(p,map);let floor=supportHeight(p.x,p.z,map,p.y+.03,.36),ground=p.y<=floor+.03&&(p.vy||0)<=0;
- let accel=ground?(f||s?12:17):3.1,k=1-Math.exp(-dt*accel);
+ let weight=([1.13,1.08,1.24,.96,.96,1.15,1.32,.93,.87,.95,1.18,.97][p.weapon]??1),accel=ground?(f||s?8.7/weight:12.5):1.6,k=1-Math.exp(-dt*accel);
  p.vx=(p.vx||0)+((Math.sin(yaw)*f+Math.cos(yaw)*s)*v/n-(p.vx||0))*k;
  p.vz=(p.vz||0)+((-Math.cos(yaw)*f+Math.sin(yaw)*s)*v/n-(p.vz||0))*k;
  let x=p.x,z=p.z;let ladder=map.find(b=>b[6]==='ladder'&&Math.hypot(p.x-b[0],p.z-b[2])<1.1&&p.y<b[1]+b[4]/2+.2);
  if(i.climb&&ladder){let next=Math.min(ladder[1]+ladder[4]/2,p.y+dt*2.7);if(!solidOverlap(p.x,p.z,next,.36,map))p.y=next;else{let probe={x:p.x,y:next,z:p.z};if(recoverPlayer(probe,map)&&Math.hypot(probe.x-p.x,probe.z-p.z)<.60&&Math.hypot(probe.x-ladder[0],probe.z-ladder[2])<1.10&&!solidOverlap(probe.x,probe.z,p.y,.36,map)){p.x=probe.x;p.z=probe.z;p.y=next}}p.vy=0;p.grounded=false;p.lean=0;return}
- // A short vault is only possible on low, walkable obstacles in front of the player.
- if(i.jump&&ground&&f>0){let a=p.x+Math.sin(yaw)*.85,b=p.z-Math.cos(yaw)*.85,top=floorHeight(a,b,map,p.y+1.15,.22);if(top>p.y+.26&&!solidOverlap(a,b,top,.36,map)&&!map.some(box=>box[6]!=='ladder'&&rayBox([p.x,p.y+1.50,p.z],[a-p.x,top-p.y,b-p.z],box)!==null)){p.y=top;p.x=a;p.z=b;p.vy=0;i={...i,jump:false}}}
+ // Jumps use a ballistic impulse; no teleport onto ledges. Short obstacles can be crossed by the physical arc.
+ if(i.jump&&ground&&!p.crouch&&(p.jumpCooldown||0)<=0){let impulse=5.1/Math.sqrt(weight);if(f>.2){let a=p.x+Math.sin(yaw)*.9,b=p.z-Math.cos(yaw)*.9,top=floorHeight(a,b,map,p.y+1.12,.22);if(top>p.y+.26&&!solidOverlap(a,b,top,.36,map))impulse=Math.max(impulse,Math.sqrt(2*16.5*(top-p.y+.14)));}p.vy=impulse;p.jumpCooldown=.24;p.grounded=false;ground=false}
+ p.jumpCooldown=Math.max(0,(p.jumpCooldown||0)-dt);
  move(p,p.vx*dt,p.vz*dt,map);p.vx=(p.x-x)/Math.max(dt,.001);p.vz=(p.z-z)/Math.max(dt,.001);
- floor=supportHeight(p.x,p.z,map,p.y+.03,.36);if(i.jump&&ground&&!p.crouch)p.vy=4.8;
- p.vy=(p.vy||0)-15*dt;let nextY=p.y+p.vy*dt;if(p.vy>0){for(let b of map){let underside=b[1]-b[4]/2;if(b[6]!=='ladder'&&reaches(p.x,p.z,b,.36)&&p.y+1.65<=underside+EPS&&nextY+1.65>underside){nextY=Math.min(nextY,underside-1.65-EPS);p.vy=0}}}p.y=Math.max(floor,nextY);p.fallDamage=p.y<=floor+.001&&p.vy<-9?Math.round((-p.vy-9)*7):0;p.land=p.y<=floor+.001&&p.vy<-2.5?Math.min(1,-p.vy/7):0;
- if(p.y<=floor+.001&&p.vy<0)p.vy=0;p.grounded=p.y<=floor+.001;p.moving=Math.hypot(p.vx,p.vz)>.2;let target=p.grounded?Math.sign(Number(i.lean)||0):0;p.lean=(p.lean||0)+(target-(p.lean||0))*(1-Math.exp(-dt*12));if(Math.abs(p.lean)<.001||!p.grounded)p.lean=0;clampLean(p,map);if(!solidOverlap(p.x,p.z,p.y,.36,map))p.safe=[p.x,p.y,p.z];
+ floor=supportHeight(p.x,p.z,map,p.y+.03,.36);
+ let oldVy=p.vy||0;p.vy=oldVy-16.5*dt;let nextY=p.y+(oldVy+p.vy)*.5*dt;if(p.vy>0){for(let b of map){let underside=b[1]-b[4]/2;if(b[6]!=='ladder'&&reaches(p.x,p.z,b,.36)&&p.y+1.65<=underside+EPS&&nextY+1.65>underside){nextY=Math.min(nextY,underside-1.65-EPS);p.vy=0}}}p.y=Math.max(floor,nextY);p.fallDamage=p.y<=floor+.001&&p.vy<-9?Math.round((-p.vy-9)*7):0;p.land=p.y<=floor+.001&&p.vy<-2.5?Math.min(1,-p.vy/7):0;
+ if(p.y<=floor+.001&&p.vy<0)p.vy=0;p.grounded=p.y<=floor+.001;p.moving=Math.hypot(p.vx,p.vz)>.2;p.gait=((p.gait||0)+(p.grounded?Math.hypot(p.vx,p.vz)*dt*4.8:0))%(Math.PI*2);let target=p.grounded?Math.sign(Number(i.lean)||0):0;p.lean=(p.lean||0)+(target-(p.lean||0))*(1-Math.exp(-dt*12));if(Math.abs(p.lean)<.001||!p.grounded)p.lean=0;clampLean(p,map);if(!solidOverlap(p.x,p.z,p.y,.36,map))p.safe=[p.x,p.y,p.z];
 }
 export function knifeHit(p,q,heavy=false){let dx=q.x-p.x,dz=q.z-p.z,dist=Math.hypot(dx,dz),a=Math.atan2(dx,-dz);if(q.hp<=0||dist>(heavy?1.65:1.95)||Math.abs(q.y-p.y)>.9||Math.cos(p.yaw-a)<(heavy?.77:.58))return 0;let rear=Math.cos(q.yaw-a)>.68;return heavy?(rear?125:67):(rear?70:38)}
 

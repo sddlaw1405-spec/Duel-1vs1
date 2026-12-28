@@ -25,7 +25,7 @@ const plans={
  office:{h:23,mat:'officewall',deck:[-16,11,'z'],walls:[
  ['V',-7,-22,22,[-17,3.4],[-8,3.2],[3,3.3],[15,3.4]],['V',7,-22,22,[-16,3.4],[-2,3.2],[10,3.2],[18,3.4]],['H',-12,-22,-7,[-16,3.3]],['H',2,-22,-7,[-16,3.4]],['H',-8,7,22,[16,3.3]],['H',6,7,22,[16,3.3]],['H',-4,-7,7,[-3,3.2],[3,3.2]],['H',13,-7,7,[-3,3.2],[3,3.2]]],
  roofs:[[0,0,44,44,7.1],[-15,-12,14,18,3.4],[15,-13,14,16,3.4],[15,10,14,21,3.4]],
- covers:[[-16,-17,4,1,1.7,'desk'],[-14,-5,4,1,1.6,'desk'],[15,-14,4,1.2,2,'desk'],[16,1,2,1.9,1.5,'cabinet'],[15,14,4,1,2,'desk'],[0,4,2,1.2,1,'bench'],[-3,-19,1,1.6,1,'cabinet']]},
+ covers:[[-16,-17,4,1,1.7,'desk'],[-14,-5,4,1,1.6,'desk'],[15,-14,4,1.2,2,'desk'],[16,1,2,1.9,1.5,'cabinet'],[15,14,4,1,2,'desk'],[0,4,2,1.2,1,'bench'],[-4.8,-19,1,1.6,1,'cabinet']]},
  factory:{h:26,mat:'steelwall',deck:[17,-9,'z'],walls:[
  ['H',-17,-25,7,[-16,4],[-1,3.5]],['V',7,-25,-2,[-20,4],[-9,4]],['H',-2,-25,7,[-17,4],[-3,4]],['V',-9,-2,25,[5,3.5],[18,4]],['H',8,-9,25,[1,4],[18,4]],['V',5,8,25,[16,3.3]],['H',20,-9,5,[-2,4]]],
  roofs:[[-13,-11,24,20,5.4],[16,-9,17,30,7.2],[11,16,23,15,4.8]],
@@ -48,7 +48,7 @@ export function buildLevel(name,box,doors){
  const p=plans[name];let doorCount=0;
  for(let [axis,c,min,max,...opens] of p.walls){
   const put=(lo,hi,y,h,k=p.mat)=>axis==='H'?box((lo+hi)/2,y,c,hi-lo,h,.46,k):box(c,y,(lo+hi)/2,.46,h,hi-lo,k);
-  let y=0,wallH=name==='overwatch'?4.5:name==='office'||name==='metro'?3.25:4.15;
+  let y=0,wallH=name==='overwatch'?4.5:name==='office'?7.1:name==='metro'?7.2:name==='parking'?6.6:4.15;
   for(let [x,w] of opens.sort((a,b)=>a[0]-b[0])){
    let l=x-w/2,r=x+w/2;put(min,l,wallH/2,wallH);put(l,r,(wallH+2.55)/2,wallH-2.55,'lintel');
    if(doorCount<2){doors.push(axis==='H'?[x,1.25,c,w-.12,2.5,.16,'door']:[c,1.25,x,.16,2.5,w-.12,'door']);doorCount++}

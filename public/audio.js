@@ -47,7 +47,10 @@ export function makeSounds(ac){
  put(39,.24,(t,n,l,m)=>Math.sin(t*2*Math.PI*810)*env(t,.004,.07)*.18+Math.sin(t*2*Math.PI*1050)*env(t-.05,.005,.06)*.12);
  put(40,.34,(t,n,l,m)=>m*.52*env(t,.065,.09));
  put(41,.32,(t,n,l,m)=>l*.55*env(t,.025,.075));
+ for(let [i,dur,f,vol] of [[42,.16,202,.72],[43,.36,97,.88],[44,.24,134,.80]])put(i,dur,(t,n,l,m,s)=>Math.tanh((n*env(t,.001,.025)+Math.sin(2*Math.PI*f*t)*env(t,.002,.07)*.65+s*env(t-.025,.01,.065)*.45)*1.6)*vol);
  return sounds;
 }
 export function stepSound(surface,variation){return (surface==='snow'?SFX.stepSnow:surface==='sand'?SFX.stepSand:surface==='metal'?SFX.stepMetal:SFX.stepStone)+(variation%4+4)%4}
 export function reloadCues(weapon){return weapon===5?[[.18,SFX.shotgunLoad],[.37,SFX.shotgunLoad],[.56,SFX.shotgunLoad],[.8,SFX.bolt]]:weapon===6?[[.12,SFX.bolt],[.31,SFX.magOut],[.64,SFX.magIn],[.86,SFX.bolt]]:[[.18,SFX.magOut],[.58,SFX.magIn],[.82,SFX.bolt]]}
+
+export const weaponSound=i=>i>=9?42+i-9:i;

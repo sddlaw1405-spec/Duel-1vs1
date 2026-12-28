@@ -135,3 +135,6 @@
 #game[data-hud=static] #weaponAnchor,#game[data-hud=static] #vitalsAnchor{transform:none!important}
 #game[data-hud=minimal] #weaponAnchor,#game[data-hud=minimal] #vitalsAnchor{transform:none!important;opacity:.72}
 #game[data-hud=minimal] #weaponList,#game[data-hud=minimal] #radarName,#game[data-hud=minimal] #radarFloor{display:none}
+
+#killcamPanel{position:fixed;bottom:15%;left:50%;transform:translateX(-50%);z-index:30;background:#10181ce8;color:#f5eee4;min-width:290px;padding:12px 16px;border:1px solid #b78a54;display:grid;gap:7px;text-align:center;pointer-events:auto}
+#killcamPanel[hidden]{display:none}#killcamPanel strong{font-size:13px;letter-spacing:1px}#killcamPanel button{font-size:12px;padding:7px 12px}.replay-track{height:3px;background:#ffffff25}.replay-track i{display:block;background:#d3a66e;height:100%;width:0}
