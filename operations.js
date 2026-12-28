@@ -62,3 +62,12 @@ export function navCoverage(name){prepareNav(name);let g=grids.get(name),spawn=M
  let a=nearest(spawn),b=nearest(-spawn),A=reach(a),B=reach(b),upper=g.nodes.filter(n=>n.y>2.8);
  return {connected:A.has(b.id)&&B.has(a.id),nodes:g.nodes.length,reachable:A.size,upper:upper.length,upperReachable:upper.filter(n=>A.has(n.id)&&B.has(n.id)).length}
 }
+
+// Face an accessible exit at spawn instead of a wall. Geometry and choice are server-authoritative.
+export function spawnYaw(name,x,y,z,boxes=MAPS[name]){
+ const base=Math.atan2(-x,z),max=9;let best=base,score=-Infinity;
+ for(let i=0;i<24;i++){let off=(i===0?0:(i%2?1:-1)*Math.ceil(i/2)*Math.PI/12),a=base+off,d=[Math.sin(a)*max,0,-Math.cos(a)*max],clear=max;
+  for(let b of boxes){let k=rayBox([x,y+1.43,z],d,b);if(k!==null)clear=Math.min(clear,k*max)}
+  let value=Math.min(clear,6)-Math.abs(off)*.8;if(value>score){score=value;best=a}
+ }return best;
+}
