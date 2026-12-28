@@ -13,13 +13,13 @@ export const WEATHER={
  parking:p([.72,.76,.80],[.48,.61,.73],[.84,.93,.97],[.66,.72,.81],.76,0,.009),
  cargo:p([.68,.78,.80],[.31,.53,.71],[.79,.92,.94],[.85,.94,.95],.58,0,.012)
 };
-export const ATLAS_SIZE=[256,128];
+export const ATLAS_SIZE=[512,256];
 // Original periodic 8-tile material atlas; RGBA grayscale detail layer. No runtime downloads.
 export function makeAtlas(){
  let [W,H]=ATLAS_SIZE,out=new Uint8Array(W*H*4);
  const fract=x=>x-Math.floor(x),rand=(x,y,n)=>fract(Math.sin(x*127.1+y*311.7+n*74.7)*43758.5453);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  let id=Math.floor(x/64)+4*Math.floor(y/64),u=(x%64)/64,v=(y%64)/64,grain=rand(x%64,y%64,id)-.5;
+  let id=Math.floor(x/128)+4*Math.floor(y/128),u=(x%128)/128,v=(y%128)/128,grain=rand(x%128,y%128,id)-.5;
   let waves=Math.sin(6.283*(u*3+Math.sin(v*6.283)*.3))*Math.cos(6.283*v*2),fine=Math.sin(6.283*u*17)*Math.sin(6.283*v*13),q=.5+grain*.14+waves*.12+fine*.035;
   if(id===2)q+=.04*Math.sin(6.283*v*8);
   if(id===3)q+=.06*Math.sin(6.283*u*16);

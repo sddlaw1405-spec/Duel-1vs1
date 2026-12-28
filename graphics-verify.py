@@ -23,7 +23,7 @@ for typ,src in j['shaders'].items():
  if not ok.value:
   log=C.create_string_buffer(8192);shaderlog(sh,8192,None,log);raise RuntimeError(log.value.decode())
  attach(prog,sh)
-for i,n in enumerate(['a','n','tint']):attrib(prog,i,n.encode())
+for i,n in enumerate(['a','n','tint','joint']):attrib(prog,i,n.encode())
 link(prog);ok=I();programiv(prog,0x8B82,C.byref(ok))
 if not ok.value:
  log=C.create_string_buffer(8192);programlog(prog,8192,None,log);raise RuntimeError(log.value.decode())
@@ -49,7 +49,7 @@ for i,frame in enumerate(j['frames']):
  for op in frame['ops']:
   name,*a=op
   if name=='bind':bind(0x8892,ids[a[0]])
-  elif name=='uniformMatrix4fv':ops[name](loc(a[0]),1,a[1],(F*16)(*a[2]))
+  elif name=='uniformMatrix4fv':ops[name](loc(a[0]),len(a[2])//16,a[1],(F*len(a[2]))(*a[2]))
   elif name=='uniform3fv':ops[name](loc(a[0]),1,(F*3)(*a[1]))
   elif name.startswith('uniform'):ops[name](loc(a[0]),*a[1:])
   else:ops[name](*a)

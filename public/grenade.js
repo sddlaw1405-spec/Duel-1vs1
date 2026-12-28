@@ -1,6 +1,7 @@
+import {isRamp,rampRay} from './ramps.js';
 // Abstract game-unit physics, independent of real-world grenades. Swept sphere vs expanded boxes.
 const R=.125, EPS=.001;
-function sweep(o,d,b){
+function sweep(o,d,b){if(isRamp(b)){let h=rampRay(o,d,b,R);return h?{t:h.t,normal:h.normal,axis:1,sign:1}:null;}
  let near=0,far=1,axis=-1,sign=0;
  for(let i=0;i<3;i++){let lo=b[i]-b[i+3]/2-R,hi=b[i]+b[i+3]/2+R;if(Math.abs(d[i])<1e-9){if(o[i]<lo||o[i]>hi)return null;continue}
  let t1=(lo-o[i])/d[i],t2=(hi-o[i])/d[i],enter=Math.min(t1,t2),exit=Math.max(t1,t2);
@@ -19,7 +20,7 @@ export function stepGrenade(g,dt,map){
    const d=g.v.map(v=>v*remaining);let h=null;if(d[1]<0&&g.o[1]+d[1]<R){h={t:Math.max(0,(R-g.o[1])/d[1]),axis:1,sign:1}}
    for(let b of map){let box=(Math.max(b[3],b[5])>=42&&Math.min(b[3],b[5])<=1)?[b[0],15,b[2],b[3],30,b[5]]:b;const q=sweep(g.o,d,box);if(q&&(!h||q.t<h.t))h=q}
    if(!h){g.o=g.o.map((v,i)=>v+d[i]);break}
-   g.o=g.o.map((v,i)=>v+d[i]*h.t);g.o[h.axis]+=h.sign*EPS;impact=Math.max(impact,Math.abs(g.v[h.axis]));ground=h.axis===1&&h.sign===1;
+   g.o=g.o.map((v,i)=>v+d[i]*h.t);if(h.normal){let n=h.normal,vn=g.v.reduce((a,v,i)=>a+v*n[i],0);g.o=g.o.map((v,i)=>v+n[i]*EPS);if(vn<0)g.v=g.v.map((v,i)=>(v-vn*n[i])*.82-vn*n[i]*.32);impact=Math.max(impact,Math.abs(vn));ground=true;remaining*=Math.max(.05,1-h.t);continue}g.o[h.axis]+=h.sign*EPS;impact=Math.max(impact,Math.abs(g.v[h.axis]));ground=h.axis===1&&h.sign===1;
    g.v[h.axis]*=ground?-.32:-.55;for(let j=0;j<3;j++)if(j!==h.axis)g.v[j]*=ground?.77:.89;
    if(ground&&Math.abs(g.v[1])<.52)g.v[1]=0;g.omega=[g.v[2]*5,g.omega[1]*.72,-g.v[0]*5];remaining*=1-h.t;
   }

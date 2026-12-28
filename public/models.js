@@ -4,7 +4,7 @@ function tri(out,a,b,c,col){
  let u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;n=n.map(v=>v/l);for(let p of [a,b,c])out.push(...p,...n,...col);
 }
 function face(out,a,b,c,d,col){tri(out,a,b,c,col);tri(out,a,c,d,col)}
-const ring=(w,h,cut=.18)=>[[-w/2+cut*w,-h/2],[w/2-cut*w,-h/2],[w/2,-h/2+cut*h],[w/2,h/2-cut*h],[w/2-cut*w,h/2],[-w/2+cut*w,h/2],[-w/2,h/2-cut*h],[-w/2,-h/2+cut*h]];
+const ring=(w,h,cut=.18)=>Array.from({length:4},(_,q)=>Array.from({length:3},(_,j)=>{let a=-Math.PI/2+q*Math.PI/2+j*Math.PI/4,sx=q<2?1:-1,sy=q===0||q===3?-1:1;return [sx*w*(.5-cut)+Math.cos(a)*w*cut,sy*h*(.5-cut)+Math.sin(a)*h*cut]})).flat();
 function prism(out,x,y,z,w,h,d,col,{round=false,tip=1,roll=0}={}){
  let poly=round?Array.from({length:20},(_,i)=>[Math.cos(i*Math.PI/10)*w/2,Math.sin(i*Math.PI/10)*h/2]):ring(w,h),c=Math.cos(roll),s=Math.sin(roll);
  let ends=[-.5,.5].map((k,j)=>poly.map(([a,b])=>{let t=j?1:tip;return [x+(a*c-b*s)*t,y+(a*s+b*c)*t,z+k*d]}));
@@ -18,7 +18,7 @@ function segment(out,a,b,r1,r2,col,sides=8){let d=b.map((n,i)=>n-a[i]),l=Math.hy
 // Each fictional weapon uses its own silhouette and surface palette. No additional draw calls.
 const palette=[[.42,.25,.13],[.19,.28,.29],[.37,.42,.29],[.45,.46,.43],[.16,.22,.27],[.49,.32,.17],[.31,.35,.27],[.23,.27,.31],[.61,.68,.68],[.20,.31,.34],[.42,.43,.34],[.39,.45,.48]];
 const sightHeight=[.137,.158,.18,.112,.148,.115,.145,.105,.15,.152,.162,.116];
-function loft(out,sections,col){let rings=sections.map(([z,y,w,h])=>ring(w,h,.22).map(([x,v])=>[x,y+v,z]));for(let k=0;k<rings.length-1;k++)for(let j=0;j<8;j++){let n=(j+1)%8;face(out,rings[k][j],rings[k][n],rings[k+1][n],rings[k+1][j],j===3||j===4?col.map(v=>Math.min(1,v*1.14)):col)}for(let j=1;j<7;j++){tri(out,rings[0][0],rings[0][j+1],rings[0][j],col);let a=rings.at(-1);tri(out,a[0],a[j],a[j+1],col)}}
+function loft(out,sections,col){let rings=sections.map(([z,y,w,h])=>ring(w,h,.22).map(([x,v])=>[x,y+v,z]));for(let k=0;k<rings.length-1;k++)for(let j=0;j<rings[k].length;j++){let n=(j+1)%rings[k].length;face(out,rings[k][j],rings[k][n],rings[k+1][n],rings[k+1][j],j===3||j===4?col.map(v=>Math.min(1,v*1.14)):col)}for(let j=1;j<rings[0].length-1;j++){tri(out,rings[0][0],rings[0][j+1],rings[0][j],col);let a=rings.at(-1);tri(out,a[0],a[j],a[j+1],col)}}
 function hollow(out,y,z,ro,ri,len,col){let rings=[-1,1].map(side=>[ro,ri].map(r=>Array.from({length:16},(_,i)=>[Math.cos(i*Math.PI/8)*r,y+Math.sin(i*Math.PI/8)*r,z+side*len/2])));for(let i=0;i<16;i++){let j=(i+1)%16;face(out,rings[0][0][i],rings[0][0][j],rings[1][0][j],rings[1][0][i],col);face(out,rings[0][1][j],rings[0][1][i],rings[1][1][i],rings[1][1][j],dark);for(let e=0;e<2;e++)face(out,rings[e][0][i],rings[e][1][i],rings[e][1][j],rings[e][0][j],edge)}}
 export function buildModel(i){
  let body=[],mag=[],action=[],right=[],left=[],accent=palette[i],P=(...a)=>prism(body,...a),M=(...a)=>prism(mag,...a),A=(...a)=>prism(action,...a),L=(a,c)=>loft(body,a,c),B=(a,b,r,t,c)=>segment(body,a,b,r,t,c);
@@ -130,6 +130,8 @@ function oval(out,x,y,z,w,h,d,col,sides=16,rings=9){
  function v(j,i){let a=2*Math.PI*i/sides,t=Math.PI*j/rings,n=[Math.sin(t)*Math.cos(a),Math.cos(t),Math.sin(t)*Math.sin(a)],N=[n[0]/w,n[1]/h,n[2]/d],l=Math.hypot(...N)||1;return [x+n[0]*w/2,y+n[1]*h/2,z+n[2]*d/2,...N.map(v=>v/l),...col]}
  for(let j=0;j<rings;j++)for(let i=0;i<sides;i++){let a=v(j,i),b=v(j,i+1),c=v(j+1,i+1),d=v(j+1,i);out.push(...a,...b,...c,...a,...c,...d)}
 }
+// Smooth continuous garment silhouette, with curved joints and tapered sleeves.
+function garment(out,sections,col,sides){let rows=sections.map(([y,z,rx,rz])=>Array.from({length:sides},(_,i)=>{let a=i*2*Math.PI/sides,c=Math.cos(a),s=Math.sin(a),l=Math.hypot(c/rx,s/rz)||1;return [rx*c,y,z+rz*s,c/rx/l,0,s/rz/l,...col]}));for(let k=0;k<rows.length-1;k++)for(let i=0;i<sides;i++){let j=(i+1)%sides,a=rows[k][i],b=rows[k][j],c=rows[k+1][j],d=rows[k+1][i];out.push(...a,...b,...c,...a,...c,...d)}}
 export function operatorModel(style='recon',team=0,low=false){
  let tone={recon:[.27,.34,.31],assault:[.38,.35,.28],urban:[.24,.29,.34],winter:[.59,.63,.63]}[style]||[.27,.34,.31],vest=style==='winter'?[.36,.42,.46]:style==='assault'?[.26,.24,.20]:[.16,.22,.24],skin=[.48,.37,.30],badge=team?[.82,.38,.16]:[.23,.57,.79],black=[.10,.13,.15], seams=tone.map(v=>v*.68),S=low?8:16,R=low?5:9;
  let torso=[],head=[],pelvis=[],legs=[],arms=[];
@@ -148,9 +150,9 @@ export function operatorModel(style='recon',team=0,low=false){
  else if(style==='recon'){E(head,0,.09,.008,.34,.23,.34,tone);P(head,0,.055,-.16,.34,.048,.125,vest);E(head,0,-.063,-.1,.29,.15,.16,black);}
  else {E(head,0,.072,.012,.36,.25,.35,style==='winter'?tone:vest);P(head,0,.04,-.15,.32,.115,.10,black);P(head,0,.02,-.205,.27,.07,.018,[.20,.34,.38]);E(head,0,-.075,-.09,.29,.15,.18,black);}
  for(let side of [-1,1]){
- let l=[],a=[];E(l,0,-.17,0,.235,.43,.245,tone);E(l,0,-.40,-.01,.188,.23,.20,seams);E(l,0,-.60,.012,.19,.36,.205,tone);
+ let l=[],a=[];garment(l,[[.05,0,.10,.10],[-.06,0,.117,.123],[-.20,0,.108,.116],[-.34,-.012,.094,.099],[-.43,-.01,.092,.096],[-.53,.014,.101,.105],[-.65,.012,.086,.091],[-.76,-.01,.077,.081]],tone,S);
  E(l,0,-.40,-.085,.182,.145,.12,vest);E(l,0,-.77,-.064,.205,.17,.34,black);P(l,0,-.82,-.073,.216,.047,.36,black,{tip:.93});P(l,side*.06,-.17,.09,.07,.20,.08,vest);
- E(a,0,-.125,-.04,.205,.34,.22,tone);E(a,0,-.28,-.13,.165,.20,.22,seams);E(a,0,-.35,-.26,.162,.17,.32,tone);E(a,0,-.34,-.43,.14,.13,.16,black);P(a,side*.085,-.073,-.03,.024,.105,.12,badge);legs.push(l);arms.push(a)
+ garment(a,[[.035,0,.085,.084],[-.07,-.016,.103,.105],[-.18,-.045,.09,.094],[-.27,-.11,.082,.107],[-.32,-.21,.079,.13],[-.35,-.30,.073,.12],[-.35,-.40,.061,.084]],tone,S);E(a,0,-.34,-.43,.14,.13,.16,black);P(a,side*.085,-.073,-.03,.024,.105,.12,badge);legs.push(l);arms.push(a)
  }
  return {torso,head,pelvis,leftLeg:legs[0],rightLeg:legs[1],leftArm:arms[0],rightArm:arms[1]};
 }

@@ -1,7 +1,7 @@
 import fs from 'node:fs';import {pathToFileURL} from 'node:url';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';
 const cwd=process.cwd(),port=48000+Math.floor(Math.random()*5000),child=spawn(process.execPath,['server.js'],{cwd,env:{...process.env,PORT:String(port),DUEL_TEST_BUY_MS:'500',DUEL_TEST_WAVE_SIZE:'18',DUEL_TEST_SPAWN_MS:'80'},stdio:['ignore','pipe','inherit']});await new Promise(r=>child.stdout.once('data',r));
 let errors=[];process.on('uncaughtException',e=>{errors.push(e);console.error(e);child.kill();process.exit(1)});
-let g=new Proxy({getShaderParameter:()=>true,getProgramParameter:()=>true,getAttribLocation:(_,k)=>['a','n','tint'].indexOf(k),getUniformLocation:(_,k)=>k,createBuffer:()=>({})},{get:(t,k)=>k in t?t[k]:(/^([A-Z_]+)$/.test(k)?1:()=>{})});
+let g=new Proxy({getShaderParameter:()=>true,getProgramParameter:()=>true,getAttribLocation:(_,k)=>['a','n','tint','joint'].indexOf(k),getUniformLocation:(_,k)=>k,createBuffer:()=>({})},{get:(t,k)=>k in t?t[k]:(/^([A-Z_]+)$/.test(k)?1:()=>{})});
 const ids=[...fs.readFileSync('public/index.html','utf8').matchAll(/id="([^"]+)"/g)].map(x=>x[1]),els=new Map(),eventHandlers={};
 function el(){return {textContent:'',value:'',checked:false,hidden:false,style:{},clientWidth:800,clientHeight:450,width:800,height:450,replaceChildren(){},append(){},getContext:()=>g,requestPointerLock(){document.pointerLockElement=this;return Promise.resolve()}}}
 for(let id of ids)els.set(id,el());

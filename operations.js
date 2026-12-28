@@ -1,4 +1,5 @@
-import {MAPS,MAP_INFO,MODES,CONTINUOUS,DIFFICULTIES,ROLES,blocked,move,floorHeight,eye,rayBox} from './public/shared.js';
+import {topAt} from './public/ramps.js';
+import {MAPS,MAP_INFO,MODES,CONTINUOUS,DIFFICULTIES,ROLES,blocked,solidOverlap,move,floorHeight,eye,rayBox} from './public/shared.js';
 export const alive=p=>p.hp>0;
 export const teamPlayers=r=>r.players;
 export const opponents=(r,p)=>r.players.filter(q=>q!==p&&q.hp>0&&q.team!==p.team);
@@ -14,9 +15,9 @@ export function config(m){let fmt=/^[1-3]v[1-3]$/.test(m.format)?m.format:'1v1',
  return {mode,sizes,format:fmt,fill:!!m.fill||m.mode==='bot',custom:!!m.custom,difficulty:DIFFICULTIES.includes(m.difficulty)?m.difficulty:'regular',limit:[5,7,13,16].includes(Number(m.limit))?Number(m.limit):null,friendly:!!m.friendly,warmup:!!m.warmup,randomConditions:!!m.randomConditions};
 }
 export function slot(r,requested){let count=[0,0];for(let p of teamPlayers(r))count[p.team]++;let order=requested===0||requested===1?[requested,1-requested]:count[0]/r.sizes[0]<=count[1]/r.sizes[1]?[0,1]:[1,0];return order.find(i=>count[i]<r.sizes[i])??-1}
-export function openSpot(map,x,z,r=.55){const h=MAP_INFO[map].half;let boxes=MAPS[map];for(let k=0;k<120;k++){let a=k===0?0:Math.ceil(k/8)*1.1,t=k*2.399,X=clamp(x+Math.cos(t)*a,-h+1.5,h-1.5),Z=clamp(z+Math.sin(t)*a,-h+1.5,h-1.5);if(!blocked(X,Z,0,r,boxes))return [X,0,Z]}return [0,0,MAP_INFO[map].spawn]}
-export function spawnPoint(r,p,random=false){let pos=teamPlayers(r).filter(q=>q.team===p.team).indexOf(p),side=(p.team+(r.round>12?1:0))%2,sign=side?-1:1,sp=MAP_INFO[r.map].spawn;let x=pos===0?0:(pos%2? -1:1)*Math.ceil(pos/2)*2.4,z=sign*sp;if(random){for(let k=0;k<12;k++){let q=openSpot(r.map,(Math.random()-.5)*sp*1.6,(Math.random()-.5)*sp*1.6);if(opponents(r,p).every(e=>!nearby(e,q,7)))return q}}return openSpot(r.map,x,z)}
-export function setupObjective(r){let sp=MAP_INFO[r.map].spawn,sites=[openSpot(r.map,-6,0),openSpot(r.map,6,0)],center=openSpot(r.map,0,0),base=[openSpot(r.map,0,sp),openSpot(r.map,0,-sp)];
+export function openSpot(map,x,z,r=.55){const h=MAP_INFO[map].half;let boxes=MAPS[map];for(let k=0;k<120;k++){let a=k===0?0:Math.ceil(k/8)*1.1,t=k*2.399,X=clamp(x+Math.cos(t)*a,-h+1.5,h-1.5),Z=clamp(z+Math.sin(t)*a,-h+1.5,h-1.5);if(!blocked(X,Z,0,r,boxes))return [X,floorHeight(X,Z,boxes,3,.36),Z]}return [0,0,MAP_INFO[map].spawn]}
+export function spawnPoint(r,p,random=false){let pos=teamPlayers(r).filter(q=>q.team===p.team).indexOf(p),side=(p.team+(r.round>12?1:0))%2,sp=MAP_INFO[r.map].spawn;let [x,,z]=MAP_INFO[r.map].spawns[side][[1,0,2][Math.max(0,pos)%3]];if(random){for(let k=0;k<12;k++){let q=openSpot(r.map,(Math.random()-.5)*sp*1.6,(Math.random()-.5)*sp*1.6);if(opponents(r,p).every(e=>!nearby(e,q,7)&&MAPS[r.map].some(b=>rayBox([e.x,e.y+1.43,e.z],[q[0]-e.x,q[1]-e.y,q[2]-e.z],b)!==null))&&allies(r,p).every(e=>!nearby(e,q,1.3)))return q}}return openSpot(r.map,x,z)}
+export function setupObjective(r){let sp=MAP_INFO[r.map].spawn,sites=MAP_INFO[r.map].sites.map(([x,,z])=>openSpot(r.map,x,z)),center=openSpot(r.map,0,0),base=MAP_INFO[r.map].spawns.map(s=>s[1]);
  r.objective={kind:r.mode,sites,center,base,progress:[0,0],holder:null,stage:0,charge:0,flags:base.map(at=>({at,home:at,carrier:null})),armed:false,interact:null};
  if(r.mode==='roulette'||r.randomConditions&&['classic','aim','random','pistol','blackout'].includes(r.mode)){r.objective.rule=['elimination','hill','pistol'][Math.floor(Math.random()*3)];r.objective.equipment={armor:[0,50,100][Math.floor(Math.random()*3)],grenade:Math.floor(Math.random()*4)}}
  if(r.mode==='retake'){r.objective.kind='bomb';r.objective.armed=true;r.objective.at=sites[r.round%2];r.objective.expires=Date.now()+33000}
@@ -47,19 +48,20 @@ export function botGoal(r,p){let o=r.objective;if(!o)return null;if(p.command===
  if(r.mode==='hill'||o.rule==='hill')return o.center;if(['bomb','retake'].includes(r.mode))return o.armed?o.at:o.sites[p.team%o.sites.length];if(r.mode==='flag'){let f=o.flags[1-p.team];return f.carrier===p.id?o.base[p.team]:f.at}return null}
 // A cached multi-height grid, with stair/ladder waypoints and reverse route fields.
 const grids=new Map();
-function makeGrid(name){let map=MAPS[name],h=MAP_INFO[name].half,step=1.5,nodes=[],cells=new Map();function add(x,z,y){let key=Math.round(x/step)+','+Math.round(z/step),a=cells.get(key)||[];if(a.some(n=>Math.abs(n.y-y)<.15))return;let n={x,y,z,id:nodes.length,links:[]};nodes.push(n);a.push(n);cells.set(key,a)}
- for(let x=-h+1.5;x<h-1;x+=step)for(let z=-h+1.5;z<h-1;z+=step){if(!blocked(x,z,0,.4,map))add(x,z,0);for(let b of map){let top=b[1]+b[4]/2;if(['deck','stair','terrace'].includes(b[6])&&Math.abs(x-b[0])<b[3]/2+.2&&Math.abs(z-b[2])<b[5]/2+.2&&!blocked(x,z,top,.4,map))add(x,z,top)}}
- for(let b of map)if(b[6]==='stair')add(b[0],b[2],b[1]+b[4]/2);
- for(let a of nodes){let X=Math.round(a.x/step),Z=Math.round(a.z/step);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(let b of cells.get((X+dx)+','+(Z+dz))||[]){if(a===b||Math.hypot(a.x-b.x,a.z-b.z)>2.2||b.y-a.y>.78||a.y-b.y>1.3)continue;let ok=true;for(let k=1;k<=4;k++){let x=a.x+(b.x-a.x)*k/4,z=a.z+(b.z-a.z)*k/4,y=a.y+(b.y-a.y)*k/4;if(blocked(x,z,y+.24,.32,map)){ok=false;break}}if(ok)a.links.push(b.id)}}
+function makeGrid(name){let map=MAPS[name],h=MAP_INFO[name].half,step=1.5,nodes=[],cells=new Map();function add(x,z,y){let key=Math.round(x/step)+','+Math.round(z/step),a=cells.get(key)||[];if(a.some(n=>Math.abs(n.y-y)<.15&&Math.hypot(n.x-x,n.z-z)<.28))return;let n={x,y,z,id:nodes.length,links:[]};nodes.push(n);a.push(n);cells.set(key,a)}
+ const surface=(x,z)=>{let y=0;for(let b of map)if(['deck','ramp','stair','terrace'].includes(b[6])&&Math.abs(x-b[0])<=b[3]/2+.04&&Math.abs(z-b[2])<=b[5]/2+.04)y=Math.max(y,topAt(b,x,z));return y};
+ for(let x=-h+1.5;x<h-1;x+=step)for(let z=-h+1.5;z<h-1;z+=step){let y=surface(x,z);if(!solidOverlap(x,z,y,.36,map))add(x,z,y)}
+ for(let b of map)if(b[6]==='ramp'||b[6]==='deck'){let axis=b[6]==='ramp'?Math.abs(b[7])-1:1;for(let t=-b[5]/2+.23;t<b[5]/2;t+=.65){let x=b[0],z=b[2]+t,y=surface(x,z);if(!solidOverlap(x,z,y,.36,map))add(x,z,y)}}
+ for(let a of nodes){let X=Math.round(a.x/step),Z=Math.round(a.z/step);for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let b of cells.get((X+dx)+','+(Z+dz))||[]){if(a===b||Math.hypot(a.x-b.x,a.z-b.z)>2.2||Math.abs(b.y-a.y)>.78)continue;let ok=true;for(let k=1;k<=5;k++){let x=a.x+(b.x-a.x)*k/5,z=a.z+(b.z-a.z)*k/5,y=surface(x,z);if(Math.abs(y-(a.y+(b.y-a.y)*k/5))>.40||solidOverlap(x,z,y,.36,map)){ok=false;break}}if(ok)a.links.push(b.id)}}
  for(let a of nodes)a.in=[];for(let a of nodes)for(let b of a.links)nodes[b].in.push(a.id);return {nodes,cells,step,cache:new Map()}}
 export function route(name,p,target,t){let g=grids.get(name);if(!g){g=makeGrid(name);grids.set(name,g)}let nearest=(x,y,z)=>{let b=null,d=Infinity;let X=Math.round(x/g.step),Z=Math.round(z/g.step),near=[];for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)near.push(...(g.cells.get((X+i)+','+(Z+j))||[]));for(let n of near.length?near:g.nodes){let v=(n.x-x)**2+(n.z-z)**2+(n.y-y)**2*4;if(v<d){d=v;b=n}}return b};let start=nearest(p.x,p.y,p.z),end=nearest(target[0],target[1],target[2]);if(!start||!end)return target;let c=g.cache.get(end.id);if(!c||t-c.t>1800){let next=new Map([[end.id,end.id]]),q=[end.id];for(let k=0;k<q.length;k++)for(let id of g.nodes[q[k]].in)if(!next.has(id)){next.set(id,q[k]);q.push(id)}c={next,t};if(g.cache.size>=24)g.cache.delete(g.cache.keys().next().value);g.cache.set(end.id,c)}let n=g.nodes[c.next.get(start.id)];return n&&n!==start?[n.x,n.y,n.z]:target}
 
 export function prepareNav(name){if(!grids.has(name))grids.set(name,makeGrid(name))}
 
 // Inspect actual bot graph reachability, rather than accepting a finite fallback target.
-export function navCoverage(name){prepareNav(name);let g=grids.get(name),spawn=MAP_INFO[name].spawn,nearest=z=>g.nodes.reduce((a,b)=>a===null||b.x*b.x+(b.z-z)**2+b.y*b.y*4<a.x*a.x+(a.z-z)**2+a.y*a.y*4?b:a,null);
+export function navCoverage(name){prepareNav(name);let g=grids.get(name),nearest=([x,,z])=>g.nodes.reduce((a,b)=>a===null||(b.x-x)**2+(b.z-z)**2+b.y*b.y*4<(a.x-x)**2+(a.z-z)**2+a.y*a.y*4?b:a,null);
  const reach=start=>{let seen=new Set([start.id]),q=[start.id];for(let i=0;i<q.length;i++)for(let id of g.nodes[q[i]].links)if(!seen.has(id)){seen.add(id);q.push(id)}return seen};
- let a=nearest(spawn),b=nearest(-spawn),A=reach(a),B=reach(b),upper=g.nodes.filter(n=>n.y>2.8);
+ let a=nearest(MAP_INFO[name].spawns[0][1]),b=nearest(MAP_INFO[name].spawns[1][1]),A=reach(a),B=reach(b),upper=g.nodes.filter(n=>n.y>1.5);
  return {connected:A.has(b.id)&&B.has(a.id),nodes:g.nodes.length,reachable:A.size,upper:upper.length,upperReachable:upper.filter(n=>A.has(n.id)&&B.has(n.id)).length}
 }
 
