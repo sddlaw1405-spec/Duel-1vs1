@@ -71,13 +71,20 @@ export function buildModel(i){
   P(0,-.014,.18,.104,.114,.037,steel);
  }
  for(let side of [-1,1])if(i!==8&&!pistol)for(let k=0;k<3;k++)P(side*.079,.026,.07-k*.042,.015,.017,.018,edge,{round:true});
+ // Individual recessed/raised decorative receiver plates, wear edges and fasteners.
+ if(i!==8){let rw=[.080,.085,.075,.075,.087,.075,.105,.059][i],len=[.21,.23,.27,.15,.19,.20,.27,.12][i];for(let side of [-1,1]){
+  let x=side*rw;P(x,.014,0,.009,.046,len,i===3||i===7?edge:accent,{tip:.80});for(let j=0;j<3;j++)P(x+side*.006,.014,-len*.33+j*len*.33,.008,.013,.013,steel,{round:true});
+  if(i===2)P(x,.055,.12,.012,.021,.12,edge);if(i===0||i===5)for(let k=0;k<4;k++)P(side*.06,-.035,.25+k*.031,.008,.017,.024,tan);
+  if(i===1||i===4||i===6)for(let j=0;j<5;j++)P(x,-.027,-.13+j*.026,.009,.014,.016,dark);
+ }}
+ if(i===8){for(let side of [-1,1]){prism(body,side*.018,.008,-.15,.016,.009,.085,steel,{tip:.5});prism(body,side*.026,-.014,.09,.019,.018,.021,edge,{round:true})}}
  // Arms and finger groups are separate articulated meshes with a cuff and knuckle panels.
  function hand(out,side){
   segment(out,[side*.10,-.23,.35],[side*.025,-.065,.055],.094,.067,cloth,12);
   segment(out,[side*.022,-.075,.075],[0,-.022,.02],.073,.067,glove,12);
   prism(out,side*.075,-.18,.24,.18,.16,.045,seam,{round:true});
   prism(out,0,.008,0,.132,.105,.145,glove,{tip:.85});
-  prism(out,0,.053,.015,.112,.027,.085,seam);
+  prism(out,0,.053,.015,.112,.027,.085,seam);for(let n=0;n<3;n++)prism(out,0,.054,.04+n*.021,.108,.012,.009,[.12,.15,.12]);
   for(let f=0;f<4;f++){let x=-.044+f*.029;segment(out,[x,.015,-.052],[x,-.035,-.075],.018,.016,glove,6);prism(out,x,.034,-.047,.024,.018,.04,seam)}
   segment(out,[side*.052,-.014,.016],[side*.076,.035,-.043],.027,.023,glove,7);
   prism(out,side*.07,-.17,.25,.175,.157,.072,glove);

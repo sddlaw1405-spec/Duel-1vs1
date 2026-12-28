@@ -30,7 +30,13 @@ for(const [name,p] of Object.entries(plans)){
   line('z',z+d/2,x-w/2,x+w/2,vz?x:x-(i%2?1:-1),3.12,0,false,vz);
   // Ceiling is solid except in the selected vertical atrium.
   if((x!==p.deck[0]||z!==p.deck[1])&&name!=='dust'&&name!=='overwatch')box(x,3.27,z,w,.3,d,'ceiling');
-  if(!vertical)box(x+(i%2?1.8:-1.8),.65,z+(i%2?-1.8:1.8),1.6,1.3,1.2,name==='office'?'desk':'crate');
+  if(!vertical){
+   let theme=name==='office'?'desk':name==='factory'||name==='foundry'?'machine':name==='parking'?'vehicle':name==='cargo'?'blue':name==='frost'?'barrier':name==='rooftop'?'vent':name==='metro'?'bench':'crate';
+   let ph=theme==='machine'?1.8:theme==='vehicle'?1.35:theme==='bench'?.7:1.3;
+   box(x+(i%2?1.8:-1.8),ph/2,z+(i%2?-1.8:1.8),theme==='vehicle'?2.0:1.6,ph,theme==='vehicle'?3.5:1.2,theme);
+   if(name==='office')box(x-w/2+.72,1.05,z+d/2-1.6,1.1,2.1,2.2,'cabinet');
+   if(['factory','cargo','foundry'].includes(name))box(x+w/2-.85,.95,z-d/2+1.2,1.2,1.9,1.5,'crate');
+ }
  }
  for(let a of p.walls)line(...a);
  const [x,z,W,D,axis]=p.deck,top=3.12,w=axis==='x'?3.4:W,d=axis==='z'?3.4:D;

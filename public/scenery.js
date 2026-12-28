@@ -23,6 +23,8 @@ export function decorate(add,map,boxes){
   }
   if(k==='ladder'){for(let i=0;i<h;i+=.3)add(x,y-h/2+i,z,.85,.055,.10,[.76,.66,.28]);}
   if(k==='bench'){add(x,y+h/2+.03,z,w+.035,.08,d+.035,[.18,.24,.25]);}
+  if(k==='machine'){add(x,y+h/2+.065,z,w*.82,.13,d*.84,[.16,.22,.21]);for(let side of [-1,1]){add(x+side*w*.38,y,z-d/2-.045,.10,h*.83,.09,[.25,.30,.27]);for(let j=0;j<4;j++)add(x+side*w*.24,y-h*.28+j*h*.12,z-d/2-.04,.32,.045,.08,[.11,.15,.16]);}add(x,y+h*.24,z-d/2-.04,w*.28,.36,.08,[.08,.15,.14]);for(let j=0;j<3;j++)add(x-w*.22+j*.13,y+h*.24,z-d/2-.10,.07,.07,.04,j===0?[.8,.18,.1]:[.25,.65,.44]);}
+  if(k==='vehicle'){for(let side of [-1,1])for(let along of [-1,1])add(x+side*w*.43,y-h*.25,z+along*d*.32,w*.2,h*.33,d*.20,[.09,.11,.12]);for(let sign of [-1,1]){add(x,y+h*.22,z+sign*d*.30,w*.72,h*.33,.07,[.10,.18,.21]);add(x,y-h*.17,z+sign*d*.5,w*.81,.18,.05,[.11,.14,.15]);for(let side of [-1,1])add(x+side*w*.31,y,z+sign*d*.51,w*.24,.14,.05,sign>0?[.65,.17,.12]:[.89,.88,.72]);}}
   if(k==='desk'){add(x,y+h/2+.03,z,w+.14,.07,d+.14,[.27,.23,.19]);add(x,y+h/2+.25,z,.55,.42,.09,[.11,.16,.19]);add(x,y+h/2+.07,z+.21,.46,.04,.17,[.15,.18,.19]);add(x+w*.33,y+h/2+.12,z,.23,.18,.26,[.68,.74,.72]);}if(k==='cabinet'){for(let i=-1;i<=1;i++){add(x+w/2+.025,y+i*.42,z,.045,.36,d*.91,[.23,.29,.30]);add(x+w/2+.05,y+i*.42,z,.06,.045,.25,[.65,.68,.65]);}}
   if(map==='office'&&k==='officewall'&&w<10&&d<10){add(x,y-h/2+.1,z,w+.035,.18,d+.035,[.29,.34,.35]);}
   if(map==='frost'&&!['tower','stair','lintel','ladder','doorframe'].includes(k))add(x,y+h/2+.003,z,w,.006,d,[.88,.93,.95],6);
@@ -37,12 +39,12 @@ export function decorate(add,map,boxes){
  if(map==='frost'){
   // Faceted distant mountains, radar dish made of concentric panels and mast.
   add(0,5.5,0,.7,3,.7,[.25,.33,.37]);add(0,9.3,0,.16,3,.16,[.75,.36,.18]);add(0,10.7,0,.38,.35,.38,[.95,.28,.18]);
-  for(let side of [-1,1]){for(let k=0;k<6;k++){add(side*23,2.4+k*.38,side*-11.4,.15,.07,2.6,[.8,.65,.30]);}for(let k=0;k<9;k++){let x=side*(8+k*2.8),z=side*28;add(x,.015,z,.9,.025,.17,[.58,.65,.69]);}}
+  for(let side of [-1,1]){for(let k=0;k<9;k++){let x=side*(8+k*2.8),z=side*28;add(x,.015,z,.9,.025,.17,[.58,.65,.69]);}}
  }
  if(map==='rooftop'){for(let i=0;i<32;i++){let a=i*2.399,r=30+i%4*4,h=5+(i*13%25),x=Math.sin(a)*r,z=Math.cos(a)*r;add(x,h/2-9,z,5,h,5,[.23,.29,.34]);for(let j=0;j<h-1;j+=2)for(let k=-1;k<=1;k++)add(x+k*1.3,j-8,z+2.52,.62,.75,.03,(i+j+k)%3?[.12,.21,.27]:[.74,.61,.34]);}for(let x of [-18,18])for(let z=-19;z<20;z+=4)add(x,.02,z,1.6,.035,.16,[.85,.65,.25]);}
- if(map==='office'){for(let x of [-14,0,14])for(let z=-15;z<=15;z+=5){add(x,6.42,z,2.2,.10,.55,[.9,.87,.72]);if(Math.abs(x)>5)add(x,3.11,z,2.2,.10,.55,[.9,.87,.72]);}}
- if(map==='metro'){for(let z=-20;z<21;z+=4){add(0,5.1,z,43,.18,.18,[.30,.35,.38]);for(let x of [-5,5])add(x,5,z,.9,.10,2,[.83,.88,.79]);}for(let x of [-11.4,-8.6,8.6,11.4])add(x,.03,0,.1,.06,43,[.19,.24,.25]);for(let z=-21;z<22;z+=.8){for(let x of [-10,10])add(x,.015,z,3.8,.025,.14,[.27,.25,.23]);}}
- if(['factory','parking','cargo','oldtown'].includes(map)){for(let [x,y,z,w,h,d,k] of boxes){if(k==='machine'){add(x,y+h*.32,z-d*.51,w*.65,.22,.07,[.67,.68,.59]);add(x,y+h*.12,z-d*.52,w*.55,.39,.07,[.13,.19,.19]);}if(k==='vehicle'){add(x,y+h*.32,z,w*.79,h*.38,d*.54,[.18,.24,.28]);}if(k==='steelwall'||k==='cladwall'){if(Math.max(w,d)>3)add(x,y-h*.33,z,w+.035,.15,d+.035,[.77,.57,.23]);}}}
+ if(['office','metro','factory','parking','cargo'].includes(map)){for(let [x,y,z,w,h,d,k] of boxes){if(k!=='ceiling')continue;for(let i=-1;i<=1;i++)add(x+i*w*.25,y-h/2-.055,z,Math.min(w*.2,1.8),.11,.40,[.87,.88,.79]);}}
+ if(map==='metro'){for(let [x,y,z,w,h,d,k] of boxes){if(k!=='train')continue;for(let side of [-1,1])add(x+side*w*.4,.031,z,.10,.055,d+1.4,[.19,.24,.25]);for(let a=-d/2;a<d/2;a+=.75)add(x,.018,z+a,w+.3,.035,.16,[.32,.29,.26]);}}
+ if(['factory','parking','cargo','oldtown'].includes(map)){for(let [x,y,z,w,h,d,k] of boxes){if(k==='machine'){add(x,y+h*.32,z-d*.51,w*.65,.22,.07,[.67,.68,.59]);add(x,y+h*.12,z-d*.52,w*.55,.39,.07,[.13,.19,.19]);}if(k==='steelwall'||k==='cladwall'){if(Math.max(w,d)>3)add(x,y-h*.33,z,w+.035,.15,d+.035,[.77,.57,.23]);}}}
  if(map==='foundry'||map==='dust'){for(let [x,y,z,w,h,d,k] of boxes)if(k==='crate'){for(let j=-w*.35;j<w*.4;j+=.30)add(x+j,y+h/2+.035,z,.055,.07,d*.85,[.28,.25,.19]);}}
 }
 
