@@ -1,4 +1,4 @@
-import {initMenu} from './menu.js?v=240';
+import {initMenu} from './menu.js?v=250';
 import {ShotRadar,Minimap} from './atlas.js';
 import {W,MAPS,MAP_NAMES,MODES,GRENADES,eye,eyePosition,clampLean,leanInput,leanRoll,recoverPlayer,move,speed,surfaceAt,rayBox,floorHeight,advancePlayer,direction,collisionMap,ECON,FIREARMS,OPERATORS,weaponSlot,inventoryOrder,selectSlot,cycleWeapon} from './shared.js';
 import {makeSounds,stepSound,reloadCues,SFX,weaponSound} from './audio.js';
@@ -6,7 +6,7 @@ import {makeReplay,skipReplay,sampleReplay} from './replay.js';
 import {Renderer} from './render.js';
 import {loadAssetPack} from './asset-pack.js';
 const $=id=>document.getElementById(id),keys=new Set(),canvas=$('world');
-let renderer,rendererError;try{renderer=new Renderer(canvas);renderer.installAssets(await loadAssetPack())}catch(e){rendererError=e.message;console.error('DUEL: 3D assets',e);if(renderer)document.getElementById('error').textContent='Не удалось загрузить новые 3D-ресурсы. Используется облегчённая графика.';}
+let renderer,rendererError;try{let pack=await loadAssetPack();renderer=new Renderer(canvas,pack);renderer.installAssets(pack)}catch(e){rendererError=e.message;console.error('DUEL: 3D assets',e);if(!renderer)try{renderer=new Renderer(canvas)}catch{};if(renderer)document.getElementById('error').textContent='Не удалось загрузить новые 3D-ресурсы. Используется облегчённая графика.';}
 const radar=new ShotRadar(),minimap=new Minimap($('minimap'));
 let socket,id,state,local=null,seq=-1,yaw=0,pitch=0,weapon=0,trigger=false,shot=false,scope=false,reload=false,jump=false,active=false,lastEvent=0,fx=[],kick=0,hitUntil=0,damageUntil=0,feedUntil=0,stepAt=0,enemyStepAt=0,lastShotAt=0;
 let grenade=0,throwPending=null,throwPower=1,throwStart=0,throwAt=-Infinity,throwType=0,stepVariation=0,enemyVariation=1,reloadAudio=new Map(),grenadeVisual=new Map(),inspectUntil=0,shopOpen=false,shopKey="",shopFocus=false;

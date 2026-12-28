@@ -72,3 +72,15 @@ test('imported GLB-derived mesh and photo packs decode with independent models a
  for(let op of ['recon','assault','urban','winter']){let h=a.operators[op+'h'],l=a.operators[op+'l'];assert.ok(l.body.length<h.body.length);for(let part of [h.body,l.body,h.legs,l.legs]){assert.equal(part.length%36,0);assert.ok(part.every(Number.isFinite));for(let i=0;i<part.length;i+=12){assert.ok(part[i+9]>=0&&part[i+9]<=12);assert.ok(part[i+10]>=0&&part[i+10]<=12);assert.ok(part[i+11]>=0&&part[i+11]<=1)}}}
  assert.ok(a.hands.left.length>200&&a.hands.right.length>200);for(let key of ['atlas','worldAtlas']){let b=new Uint8Array(await read(manifest[key]));assert.equal(b[0],255);assert.equal(b[1],216)}
 });
+
+test('all eleven architecture plans expose distinct hollow rooms, accessible entrances and unobstructed plant sites',()=>{
+ let landmarks=new Set();
+ for(let [name,map] of Object.entries(MAPS)){const info=MAP_INFO[name],plan=info.routePlan;assert.ok(plan.rooms.length>=2,name);landmarks.add(info.landmark);assert.equal(info.sites.length,2);
+ for(let [x,y,z] of info.sites)assert.ok(!blocked(x,z,y,.36,map),name+' site');
+ for(let r of plan.rooms){assert.ok(r.entries.length>=2);assert.ok(map.some(b=>b[6]==='ceiling'&&Math.abs(b[0]-r.x)<.01&&Math.abs(b[2]-r.z)<.01&&b[3]>=r.w&&b[5]>=r.d));let count=0;for(let x=r.x-r.w/2+.6;x<r.x+r.w/2-.6;x+=.6)for(let z=r.z-r.d/2+.6;z<r.z+r.d/2-.6;z+=.6)if(!blocked(x,z,0,.36,map))count++;assert.ok(count>5,name+' hollow '+r.name);}
+ }assert.equal(landmarks.size,11);
+});
+test('weapon grip IK reaches both wrists without non-finite transforms',async()=>{
+ const {poseBones,gripPose,point}=await import('./public/rig.js');const r=[.16,1.20,-.32],l=[.02,1.18,-.34],b=gripPose(poseBones(0,0,0,false,0,0,false,true),'recon',r,l);assert.ok(b.every(Number.isFinite));
+ for(let [j,rest,target] of [[10,[.321,.80,-.065],r],[8,[-.321,.80,-.065],l]]){let p=point(b.slice(j*16,(j+1)*16),rest);assert.ok(Math.hypot(...p.map((v,i)=>v-target[i]))<.035);}
+});

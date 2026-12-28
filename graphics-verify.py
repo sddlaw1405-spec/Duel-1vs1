@@ -35,11 +35,11 @@ if 'atlas' in j:
  gl('TexImage2D',None,U,I,I,I,I,I,U,U,P)(0x0DE1,0,0x1908,*j['atlasSize'],0,0x1908,0x1401,raw)
  for param,val in [(0x2801,0x2601),(0x2800,0x2601),(0x2802,0x812F),(0x2803,0x812F)]:gl('TexParameteri',None,U,U,I)(0x0DE1,param,val)
 if j.get('operatorJPEG'):
- for key,unit in [('operatorJPEG',1),('worldJPEG',0)]:
+ for key,unit in [('operatorJPEG',1),('worldJPEG',0),('weaponJPEG',2)]:
   if not j.get(key):continue
   im=Image.open(io.BytesIO(base64.b64decode(j[key]))).convert('RGBA');raw=C.create_string_buffer(im.tobytes());tex=U();gl('ActiveTexture',None,U)(0x84C0+unit);gl('GenTextures',None,I,C.POINTER(U))(1,C.byref(tex));gl('BindTexture',None,U,U)(0x0DE1,tex);gl('TexImage2D',None,U,I,I,I,I,I,U,U,P)(0x0DE1,0,0x1908,*im.size,0,0x1908,0x1401,raw)
   for param,val in [(0x2801,0x2601),(0x2800,0x2601),(0x2802,0x812F),(0x2803,0x812F)]:gl('TexParameteri',None,U,U,I)(0x0DE1,param,val)
- gl('Uniform1i',None,I,I)(getloc(prog,b'operatorAtlas'),1);gl('Uniform1i',None,I,I)(getloc(prog,b'materialAtlas'),0);gl('ActiveTexture',None,U)(0x84C0)
+ gl('Uniform1i',None,I,I)(getloc(prog,b'operatorAtlas'),1);gl('Uniform1i',None,I,I)(getloc(prog,b'weaponAtlas'),2);gl('Uniform1i',None,I,I)(getloc(prog,b'materialAtlas'),0);gl('ActiveTexture',None,U)(0x84C0)
 gen=gl('GenBuffers',None,I,C.POINTER(U));bind=gl('BindBuffer',None,U,U);data=gl('BufferData',None,U,C.c_ssize_t,P,U);ids=(U*len(j['buffers']))();gen(len(ids),ids)
 for k,b in enumerate(j['buffers']):
  if b is None:continue

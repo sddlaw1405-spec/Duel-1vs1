@@ -26,7 +26,7 @@ for(const [name,p] of Object.entries(layouts)){
   let l=opening-width/2,r=opening+width/2;segment(min,l);segment(r,max);if(['oldtown','dust'].includes(name)){for(let i=0;i<12;i++){let lo=l+i*width/12,hi=l+(i+1)*width/12,u=(i+.5)/6-1,y=2.15+.88*Math.sqrt(1-u*u);segment(lo,hi,(height+y)/2,height-y,'archstone')}}else segment(l,r,(height+2.65)/2,height-2.65,'lintel');
   if(door)doors.push(axis==='x'?[c,1.26,opening,.16,2.52,width-.06,'door']:[opening,1.26,c,width-.06,2.52,.16,'door']);
  };
- const borderH=p.indoor?7.4:5.5;for(let s of [-1,1]){wall('x',s*h,-h,h,undefined,0,false,borderH);wall('z',s*h,-h,h,undefined,0,false,borderH)}
+ const borderH=p.indoor?7.4:name==="rooftop"?1.65:name==="overwatch"?3.1:3.5;for(let s of [-1,1]){wall('x',s*h,-h,h,undefined,0,false,borderH);wall('z',s*h,-h,h,undefined,0,false,borderH)}
  // Both teams begin behind cover with two side exits. No direct mid sightline.
  for(let team=0;team<2;team++){let s=team?-1:1,x=p.spawnX[team];solid(x,s*(h-5.7),name==='overwatch'?10:6.4,.48,3.3,p.wall);}
  compileDistrict(name,p,box,wall,MAP_INFO[name],doors);

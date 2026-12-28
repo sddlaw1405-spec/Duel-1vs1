@@ -17,6 +17,6 @@ export async function loadAssetPack(base=new URL('/assets/',location.href)){
  const manifest=await (await get('manifest.json')).json();
  const decode=async b=>new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  let asset=await assembleAssets(manifest,async f=>(await get(f)).arrayBuffer(),decode);
- if(typeof createImageBitmap==='function'){asset.operatorTexture=await createImageBitmap(await(await get(manifest.atlas)).blob());if(manifest.worldAtlas)asset.worldTexture=await createImageBitmap(await(await get(manifest.worldAtlas)).blob())}
+ if(typeof createImageBitmap==='function'){asset.operatorTexture=await createImageBitmap(await(await get(manifest.atlas)).blob());if(manifest.worldAtlas)asset.worldTexture=await createImageBitmap(await(await get(manifest.worldAtlas)).blob());if(manifest.weaponAtlas)asset.weaponTexture=await createImageBitmap(await(await get(manifest.weaponAtlas)).blob())}
  return asset;
 }
