@@ -1,5 +1,5 @@
-export const groundColors={foundry:[.43,.44,.41],dust:[.70,.62,.48],frost:[.81,.86,.89],rooftop:[.42,.44,.46],metro:[.42,.43,.42],overwatch:[.48,.50,.48],office:[.51,.50,.47]};
-export const extraColors={steelwall:[.31,.37,.38],masonry:[.72,.59,.43],bunkerwall:[.40,.45,.46],cladwall:[.44,.47,.47],trainwall:[.43,.49,.53],lintel:[.45,.49,.46],doorframe:[.23,.27,.25],bench:[.27,.35,.37],snowwall:[.48,.58,.64],bunker:[.43,.49,.51],rock:[.42,.51,.58],tower:[.26,.34,.39],radar:[.39,.45,.48],barrier:[.48,.50,.53],penthouse:[.39,.43,.48],vent:[.28,.34,.38],train:[.42,.50,.55],tile:[.60,.67,.67],deck:[.44,.47,.48],rail:[.24,.32,.35],ladder:[.72,.59,.22],officewall:[.69,.70,.66],desk:[.48,.36,.25],cabinet:[.32,.37,.40],ceiling:[.53,.56,.54]};
+export const groundColors={foundry:[.43,.44,.41],dust:[.70,.62,.48],frost:[.81,.86,.89],rooftop:[.42,.44,.46],metro:[.42,.43,.42],overwatch:[.48,.50,.48],office:[.51,.50,.47],factory:[.40,.43,.42],oldtown:[.60,.53,.45],parking:[.42,.43,.44],cargo:[.35,.43,.46]};
+export const extraColors={steelwall:[.31,.37,.38],masonry:[.72,.59,.43],bunkerwall:[.40,.45,.46],cladwall:[.44,.47,.47],trainwall:[.43,.49,.53],lintel:[.45,.49,.46],doorframe:[.23,.27,.25],bench:[.27,.35,.37],snowwall:[.48,.58,.64],bunker:[.43,.49,.51],rock:[.42,.51,.58],tower:[.26,.34,.39],radar:[.39,.45,.48],barrier:[.48,.50,.53],penthouse:[.39,.43,.48],vent:[.28,.34,.38],train:[.42,.50,.55],tile:[.60,.67,.67],deck:[.44,.47,.48],rail:[.24,.32,.35],ladder:[.72,.59,.22],officewall:[.69,.70,.66],desk:[.48,.36,.25],cabinet:[.32,.37,.40],ceiling:[.53,.56,.54],machine:[.24,.39,.33],vehicle:[.28,.34,.39],door:[.36,.25,.16]};
 export function decorate(add,map,boxes){
  for(let [x,y,z,w,h,d,k] of boxes){
   if(['steelwall','masonry','bunkerwall','cladwall','trainwall','lintel','officewall'].includes(k)){
@@ -41,7 +41,8 @@ export function decorate(add,map,boxes){
  }
  if(map==='rooftop'){for(let i=0;i<32;i++){let a=i*2.399,r=30+i%4*4,h=5+(i*13%25),x=Math.sin(a)*r,z=Math.cos(a)*r;add(x,h/2-9,z,5,h,5,[.23,.29,.34]);for(let j=0;j<h-1;j+=2)for(let k=-1;k<=1;k++)add(x+k*1.3,j-8,z+2.52,.62,.75,.03,(i+j+k)%3?[.12,.21,.27]:[.74,.61,.34]);}for(let x of [-18,18])for(let z=-19;z<20;z+=4)add(x,.02,z,1.6,.035,.16,[.85,.65,.25]);}
  if(map==='office'){for(let x of [-14,0,14])for(let z=-15;z<=15;z+=5){add(x,6.42,z,2.2,.10,.55,[.9,.87,.72]);if(Math.abs(x)>5)add(x,3.11,z,2.2,.10,.55,[.9,.87,.72]);}}
- if(map==='metro'){add(0,5.4,0,44,.4,44,[.23,.29,.32]);for(let z=-20;z<21;z+=4){add(0,5.1,z,43,.18,.18,[.30,.35,.38]);for(let x of [-5,5])add(x,5,z,.9,.10,2,[.83,.88,.79]);}for(let x of [-11.4,-8.6,8.6,11.4])add(x,.03,0,.1,.06,43,[.19,.24,.25]);for(let z=-21;z<22;z+=.8){for(let x of [-10,10])add(x,.015,z,3.8,.025,.14,[.27,.25,.23]);}}
+ if(map==='metro'){for(let z=-20;z<21;z+=4){add(0,5.1,z,43,.18,.18,[.30,.35,.38]);for(let x of [-5,5])add(x,5,z,.9,.10,2,[.83,.88,.79]);}for(let x of [-11.4,-8.6,8.6,11.4])add(x,.03,0,.1,.06,43,[.19,.24,.25]);for(let z=-21;z<22;z+=.8){for(let x of [-10,10])add(x,.015,z,3.8,.025,.14,[.27,.25,.23]);}}
+ if(['factory','parking','cargo','oldtown'].includes(map)){for(let [x,y,z,w,h,d,k] of boxes){if(k==='machine'){add(x,y+h*.32,z-d*.51,w*.65,.22,.07,[.67,.68,.59]);add(x,y+h*.12,z-d*.52,w*.55,.39,.07,[.13,.19,.19]);}if(k==='vehicle'){add(x,y+h*.32,z,w*.79,h*.38,d*.54,[.18,.24,.28]);}if(k==='steelwall'||k==='cladwall'){if(Math.max(w,d)>3)add(x,y-h*.33,z,w+.035,.15,d+.035,[.77,.57,.23]);}}}
  if(map==='foundry'||map==='dust'){for(let [x,y,z,w,h,d,k] of boxes)if(k==='crate'){for(let j=-w*.35;j<w*.4;j+=.30)add(x+j,y+h/2+.035,z,.055,.07,d*.85,[.28,.25,.19]);}}
 }
 
@@ -57,7 +58,7 @@ export function terrainMesh(map){
 
 // Pipe runs are small round meshes baked into the environment, not individual draw calls.
 export function architectureMesh(map,boxes){
- if(!['foundry','frost','metro','rooftop','dust','office','overwatch'].includes(map))return [];
+ if(!['foundry','frost','metro','rooftop','dust','office','overwatch','factory','oldtown','parking','cargo'].includes(map))return [];
  const data=[],color=map==='foundry'?[.36,.40,.38]:[.30,.36,.38];
  function pipe(a,b,r){let axis=b.map((v,i)=>v-a[i]),l=Math.hypot(...axis);if(l<.01)return;axis=axis.map(v=>v/l);let u=Math.abs(axis[1])>.8?[1,0,0]:[-axis[2],0,axis[0]],v=[axis[1]*u[2]-axis[2]*u[1],axis[2]*u[0]-axis[0]*u[2],axis[0]*u[1]-axis[1]*u[0]];for(let j=0;j<8;j++){let vtx=(p,k)=>{let t=k*Math.PI/4,n=u.map((x,i)=>x*Math.cos(t)+v[i]*Math.sin(t));return [...p.map((x,i)=>x+r*n[i]),...n,...color]};let p0=vtx(a,j),p1=vtx(a,j+1),p2=vtx(b,j+1),p3=vtx(b,j);data.push(...p0,...p1,...p2,...p0,...p2,...p3)}}
  for(const [x,y,z,w,h,d,k] of boxes){

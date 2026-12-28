@@ -132,3 +132,6 @@
 @media(prefers-reduced-motion:reduce){#game #vitalsAnchor,#game #weaponAnchor{transform:none!important;transition:none}}
 
 #game .controls-help{margin:12px auto;font-size:12px;color:#b9c9c4;max-width:440px;text-align:left;line-height:1.55}#game .controls-help summary{text-align:center;cursor:pointer;color:#e8bc83}#game .controls-help p{margin:6px 0 0}
+#game[data-hud=static] #weaponAnchor,#game[data-hud=static] #vitalsAnchor{transform:none!important}
+#game[data-hud=minimal] #weaponAnchor,#game[data-hud=minimal] #vitalsAnchor{transform:none!important;opacity:.72}
+#game[data-hud=minimal] #weaponList,#game[data-hud=minimal] #radarName,#game[data-hud=minimal] #radarFloor{display:none}

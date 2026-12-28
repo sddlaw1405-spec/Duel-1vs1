@@ -13,30 +13,31 @@ const descriptions={
  pistol:'Бой только на пистолетах.',
  blackout:'Ночная операция с фонариками.',
  roulette:'Случайные условия боя.',
- survival:'Переживи заданное число волн заражённых.',
- endless:'Выдержи как можно больше волн.',
- extraction:'Выполни задачи и доберись до эвакуации.',
- infection:'Выжившие против заражённых.'
+ wingman:'Командный бой 2 на 2 с экономикой.',
+ retake:'Одна команда защищает уже активированный заряд.',
+ elimination:'Без закупок, фиксированные комплекты, одна жизнь.',
+ laststand:'Один против трёх, фиксированные комплекты.',
+ hardcore:'Сниженное здоровье и экономика.',
+ tournament:'Серия дуэлей участников лобби.'
+
 };
-export function initMenu($,pve,invited=false){
+export function initMenu($,invited=false){
  let kind='create',page='home',category='duel',previews=false;
- const groups={duel:['classic','aim','awp','pistol'],team:['bomb','hill','flag'],arcade:['dm','gun','random','blackout','roulette'],outbreak:['survival','endless','extraction','infection']};
+ const groups={duel:['classic','aim','awp','pistol','hardcore','elimination','tournament'],team:['bomb','hill','flag','wingman','retake','laststand'],arcade:['dm','gun','random','blackout','roulette']};
  const pressed=(id,v)=>$(id).setAttribute?.('aria-pressed',String(v));
  function chooseCategory(key){category=key;for(const k of Object.keys(groups)){hide('group-'+k,k!==key);pressed('cat-'+k,k===key)}}
  const hide=(id,v)=>{$(id).hidden=v};
  function refresh(){
-  const rules=$('modeSelect').value, zombie=pve.includes(rules);
+  const rules=$('modeSelect').value;
   $('modeDetail').textContent=descriptions[rules]||'';
   $('selectedMode').textContent=MODES[rules]||'Classic';$('selectedMap').textContent=MAP_NAMES[$('mapSelect').value]||'The Foundry';
   for(const key of Object.keys(MAP_NAMES))pressed('map-'+key,key===$('mapSelect').value);for(const key of Object.keys(MODES))pressed('mode-'+key,key===rules);
   hide('aimLabel',rules!=='aim');
-  hide('formatLabel',zombie);hide('coopLabel',!zombie);
-  hide('wavesLabel',rules!=='survival');
-  hide('limitLabel',zombie||['dm','gun'].includes(rules));
-  hide('coopBotsLabel',zombie);
+  hide('formatLabel',['wingman','laststand','tournament'].includes(rules));
+  hide('limitLabel',['dm','gun'].includes(rules));
   hide('fillLabel',kind==='bot');
   hide('nightLabel',rules==='blackout');
-  hide('difficultyLabel',kind!=='bot'&&!$('fill').checked&&!$('coopVsBots').checked&&!zombie);
+  hide('difficultyLabel',kind!=='bot'&&!$('fill').checked);
  }
  function show(next){
   page=next;const picker=next==='maps'||next==='modes';
@@ -65,7 +66,7 @@ export function initMenu($,pve,invited=false){
  for(const k of Object.keys(MODES)){$('desc-'+k).textContent=descriptions[k];$('mode-'+k).onclick=()=>{$('modeSelect').value=k;$('modeSelect').onchange();show('match')}}
  for(const k of Object.keys(groups))$('cat-'+k).onclick=()=>chooseCategory(k);
  $('modeSelect').onchange=()=>{if($('modeSelect').value==='awp')$('mapSelect').value='overwatch';refresh()};
- $('fill').onchange=$('coopVsBots').onchange=refresh;
+ $('fill').onchange=refresh;
  $('code').onkeydown=e=>{if(e.key==='Enter')$('join').onclick()};
  refresh();show(invited?'join':'home');
  return {home:()=>show('home'),refresh};

@@ -9,7 +9,7 @@ export const MAP_DETAIL={
  rooftop:'Технические блоки, мостики, крыши',
  metro:'Вагоны, платформы, переходы',
  overwatch:'Длинные линии, укрытые фланги',
- office:'Два этажа, кабинеты, атриум'
+ office:'Два этажа, кабинеты, атриум',factory:'Станки, цеха, переходы',oldtown:'Кварталы, переулки, балконы',parking:'Гараж, автомобили, верхняя площадка',cargo:'Контейнеры, склад, погрузочная галерея'
 };
 function poly(ctx,points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill()}
 // Isometric geometry illustration, not an external image; drawn only when the picker is opened.
@@ -46,14 +46,14 @@ export class Minimap{
  constructor(canvas){this.canvas=canvas;this.ctx=canvas?.getContext('2d');this.background=document.createElement('canvas');this.background.width=this.background.height=180;this.bg=this.background.getContext('2d');this.key='';}
  draw(name,me,players,shots,now,objective){
   if(!this.ctx||!this.bg||!MAPS[name]||!me)return;
-  const size=180,half=MAP_INFO[name].half,scale=(size-14)/(half*2),pt=(x,z)=>[size/2+x*scale,size/2+z*scale],level=name==='office'&&me.y>=3?3.36:0,key=name+':'+level;
+  const size=180,half=MAP_INFO[name].half,scale=(size-14)/(half*2),pt=(x,z)=>[size/2+x*scale,size/2+z*scale],level=me.y>=3?3.12:0,key=name+':'+level;
   if(this.key!==key){this.key=key;const g=this.bg;g.fillStyle='#101a1e';g.fillRect(0,0,size,size);g.fillStyle=level?'#172124':'#293538';g.fillRect(7,7,size-14,size-14);
    if(level)for(const [x,y,z,w,h,d,k] of MAPS[name]){if(!['deck','stair','terrace'].includes(k)||Math.abs(y+h/2-level)>.27)continue;const [px,pz]=pt(x-w/2,z-d/2);g.fillStyle='#293538';g.fillRect(px,pz,w*scale,d*scale);}
    for(const [x,y,z,w,h,d,k] of MAPS[name]){if(k==='ceiling'||k==='ladder')continue;let top=y+h/2,bottom=y-h/2;if(top<level+.05||bottom>level+2.6)continue;const [px,pz]=pt(x-w/2,z-d/2);g.fillStyle=['stair','deck','terrace'].includes(k)?'#6d7f7d':top<level+1.6?'#50605e':'#8c9791';g.fillRect(px,pz,Math.max(1,w*scale),Math.max(1,d*scale));}
   }
   const g=this.ctx;g.clearRect(0,0,size,size);g.drawImage(this.background,0,0);
   const dot=(x,z,color,r)=>{const [a,b]=pt(x,z);g.fillStyle=color;g.beginPath();g.arc(a,b,r,0,Math.PI*2);g.fill()};
-  if(objective){let at=objective.kind==='hill'? [objective.center] : objective.kind==='bomb'?objective.sites:objective.kind==='flag'?objective.base:objective.kind==='extraction'?[objective.tasks?.[objective.stage]]:[];for(const p of at||[])if(p)dot(p[0],p[2],'#e8c878',3);}
+  if(objective){let at=objective.kind==='hill'? [objective.center] : objective.kind==='bomb'?objective.sites:objective.kind==='flag'?objective.base:[];for(const p of at||[])if(p)dot(p[0],p[2],'#e8c878',3);}
   for(const p of players)if(p.id!==me.id&&p.team===me.team&&p.hp>0)dot(p.x,p.z,'#79d7c6',3);
   for(const p of shots){const [x,z]=pt(p.x,p.z);g.globalAlpha=Math.min(1,(p.until-now)/500);g.strokeStyle='#ff765d';g.lineWidth=1.5;g.beginPath();g.arc(x,z,5,0,Math.PI*2);g.stroke();dot(p.x,p.z,'#ff765d',2.2);g.globalAlpha=1;}
   if(me.hp>0){const [x,z]=pt(me.x,me.z);const a=me.yaw||0;let points=[[x+Math.sin(a)*8,z-Math.cos(a)*8],[x+Math.sin(a+2.5)*5,z-Math.cos(a+2.5)*5],[x+Math.sin(a-2.5)*5,z-Math.cos(a-2.5)*5]];poly(g,points,'#f4f4e8');}
