@@ -85,3 +85,50 @@
 #lobby:has(#menuMaps:not([hidden])) .map-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 @media(max-width:850px){#lobby:has(#menuMaps:not([hidden])) .map-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){#lobby:has(#menuMaps:not([hidden])) .map-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Operator instrumentation: compact shoulder/weapon readouts, soft motion without obscuring aim. */
+#game .topbar{top:14px;left:22px;right:22px;z-index:4}
+#game .brand.small{font-size:15px;opacity:.72}
+#game .score{min-width:330px;max-width:48vw;border:0;border-bottom:1px solid #c6d6d947;background:linear-gradient(90deg,#0b171cbb,#101c20e8,#0b171cbb);box-shadow:0 6px 24px #0003}
+#game .team{padding:7px 13px;gap:12px}
+#game .team strong{font-size:24px}
+#game .timer{padding:6px 13px;background:#1a282b9e}
+#game .timer strong{font-size:23px}
+#game .timer span{font-size:8px;letter-spacing:1px}
+#game #exit{font-size:11px;padding:8px 13px;background:#0d191db8;border-color:#a9bec24a}
+#game #radar{top:72px;left:22px;width:132px;background:#101b1cb8;border:1px solid #9aa8a34d;box-shadow:none}
+#game #roster{top:225px;left:22px;background:#121c20aa;border-left:2px solid #aeb8b16b;max-width:160px;padding:6px 9px;font-size:10px}
+#game #objective{top:74px;background:#152025b0;border:0;border-bottom:1px solid #efb36c90;font-size:11px;font-weight:700;letter-spacing:.7px;padding:7px 12px}
+#game #feed{right:22px;top:82px;padding:5px 8px;background:#09111677;color:#f2d3ab;font-size:11px}
+#game #feed:empty{display:none}
+#game .operator-hud{position:absolute;inset:0;display:block;pointer-events:none;z-index:3;transition:opacity .15s}
+#game .operator-hud .health,#game .weapon-hud{position:absolute;bottom:15%;width:clamp(128px,16vw,216px);color:#eaf1ec;filter:drop-shadow(0 2px 3px #000a);will-change:transform}
+#game .operator-hud .health{left:clamp(18px,16vw,calc(50vw - 245px));text-align:left}
+#game .weapon-hud{right:clamp(18px,12vw,calc(50vw - 250px));text-align:left}
+#game .health,#game .ammo{padding:9px 13px 10px;background:linear-gradient(105deg,#142228d4,#1422283b);border-left:2px solid #b5c5b7a0;border-top:1px solid #adbdba40;box-shadow:none}
+#game .ammo{text-align:left;border-left-color:#e8a05ed9}
+#game .hud-kicker{display:flex;justify-content:space-between;align-items:center;gap:5px;font-size:9px;font-weight:700;letter-spacing:.9px;color:#c4d2cb;white-space:nowrap;line-height:1.6}
+#game .pulse-dot{width:7px;height:7px;border:1px solid #98d7a8;border-radius:50%;display:inline-block;background:#98d7a8}
+#game #stance,#game #fireMode{color:#e9b179;font-size:8px;letter-spacing:.35px}
+#game .health strong,#game .ammo strong{font-size:34px;font-weight:700;letter-spacing:-.7px;font-variant-numeric:tabular-nums;line-height:1.15}
+#game .health small,#game .ammo small{font-size:14px}
+#game .armor-readout{font-size:9px;margin-left:6px;color:#c0d0d6;white-space:nowrap}
+#game .bar,#game .armor-bar,#game .ammo-bar{width:100%;height:4px;background:#c4d9dd24;margin-top:5px;border:0;overflow:hidden}
+#game .bar i,#game .armor-bar i,#game .ammo-bar i{display:block;width:100%;height:100%;background:#c9e5c5;transition:width .12s}
+#game .armor-bar{height:2px}
+#game .armor-bar i{background:#96b9d1}
+#game .ammo-bar i{background:#e8a05e}
+#game .money{font-size:12px;margin:6px 0 0;color:#e5b97f}
+#game .money:empty,#game .tiny:empty{display:none}
+#game .ammo .tiny{font-size:9px;letter-spacing:.15px;line-height:1.25;color:#e1c29c;margin-top:6px}
+#game #weaponList{display:flex;max-width:100%;gap:3px;margin-top:5px;flex-wrap:wrap}
+#game .slot{min-width:18px;padding:3px 4px;background:#1320259c;border-color:#b1c1c346;font-size:9px}
+#game .slot strong{display:none}
+#game .slot.active{background:#7d5735c9;color:#fff4db;border-color:#e5a464}
+#game .help{position:absolute;bottom:13px;left:22px;right:22px;width:auto;display:flex;justify-content:center;gap:20px;font-size:9px;letter-spacing:.75px;color:#c4cec5aa;pointer-events:none;text-shadow:0 1px 3px #000}
+#game #netStats{position:absolute;right:0;color:#d0d9ce}
+@media(max-width:850px){#game .operator-hud .health{left:15px}#game .weapon-hud{right:15px}#game .operator-hud .health,#game .weapon-hud{width:150px;bottom:12%}#game .score{min-width:265px}#game .team{gap:7px;padding:5px 7px}#game .help{justify-content:flex-start;gap:8px;left:10px;right:10px}#game #radar{width:105px;left:10px}#game #roster{top:200px;left:10px;max-width:120px}}
+@media(max-height:500px){#game .operator-hud .health,#game .weapon-hud{bottom:8%}#game #radar{width:90px}#game #roster{top:187px}#game .help{bottom:4px}}
+@media(prefers-reduced-motion:reduce){#game #vitalsAnchor,#game #weaponAnchor{transform:none!important;transition:none}}
+
+#game .controls-help{margin:12px auto;font-size:12px;color:#b9c9c4;max-width:440px;text-align:left;line-height:1.55}#game .controls-help summary{text-align:center;cursor:pointer;color:#e8bc83}#game .controls-help p{margin:6px 0 0}

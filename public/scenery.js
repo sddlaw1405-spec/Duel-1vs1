@@ -1,4 +1,4 @@
-export const groundColors={foundry:[.32,.36,.34],dust:[.68,.54,.35],frost:[.79,.86,.89],rooftop:[.33,.36,.39],metro:[.35,.39,.39],overwatch:[.43,.46,.45],office:[.46,.45,.42]};
+export const groundColors={foundry:[.43,.44,.41],dust:[.70,.62,.48],frost:[.81,.86,.89],rooftop:[.42,.44,.46],metro:[.42,.43,.42],overwatch:[.48,.50,.48],office:[.51,.50,.47]};
 export const extraColors={steelwall:[.31,.37,.38],masonry:[.72,.59,.43],bunkerwall:[.40,.45,.46],cladwall:[.44,.47,.47],trainwall:[.43,.49,.53],lintel:[.45,.49,.46],doorframe:[.23,.27,.25],bench:[.27,.35,.37],snowwall:[.48,.58,.64],bunker:[.43,.49,.51],rock:[.42,.51,.58],tower:[.26,.34,.39],radar:[.39,.45,.48],barrier:[.48,.50,.53],penthouse:[.39,.43,.48],vent:[.28,.34,.38],train:[.42,.50,.55],tile:[.60,.67,.67],deck:[.44,.47,.48],rail:[.24,.32,.35],ladder:[.72,.59,.22],officewall:[.69,.70,.66],desk:[.48,.36,.25],cabinet:[.32,.37,.40],ceiling:[.53,.56,.54]};
 export function decorate(add,map,boxes){
  for(let [x,y,z,w,h,d,k] of boxes){
@@ -12,6 +12,11 @@ export function decorate(add,map,boxes){
     if(h>1.6){band(0,b+h*.32,len,.08,.026,k==='trainwall'?[.74,.51,.21]:[.34,.40,.39]);for(let u=-len/2+.55;u<len/2-.2;u+=1.2)band(u,b+h*.5,.035,h*.8,.02,trim)}
     if(k==='trainwall'&&h>2&&len>1.5)for(let u=-len/2+.65;u<len/2-.35;u+=1.5){band(u,b+1.62,Math.min(1,len*.65),.62,.043,[.11,.20,.25]);band(u,b+1.29,Math.min(1.05,len*.7),.045,.055,[.57,.58,.54])}
    }
+   if(h>2.0&&len>2.8){
+    if(k==='masonry'){for(let u=-len/2+.4;u<len/2-.2;u+=2.4){band(u,b+h*.69,.42,.18,.018,[.59,.52,.43]);band(u,b+h*.69+.11,.5,.035,.021,[.86,.75,.60])}band(0,b+.36,len,.045,.02,[.53,.47,.40]);}
+    if(k==='officewall'){band(0,b+.95,len,.045,.02,[.45,.49,.46]);for(let u=-len/2+.65;u<len/2-.5;u+=3.8){band(u,b+1.55,.18,.24,.028,[.21,.28,.31]);band(u,b+1.59,.10,.08,.032,[.78,.82,.77])}}
+    if(k==='steelwall'||k==='cladwall'){for(let u=-len/2+.7;u<len/2-.35;u+=2.7){band(u,top-.44,.43,.22,.025,[.21,.26,.27]);for(let j=-1;j<=1;j++)band(u,top-.44+j*.055,.36,.018,.032,[.52,.56,.54]);}}
+   }
    if(k==='bunkerwall'&&h>1.6&&len>1.8){band(0,b+.6,len,.09,.03,[.55,.59,.55]);for(let u=-len/2+.4;u<len/2-.15;u+=2.2)band(u,top-.32,.18,.12,.07,[.73,.65,.40]);}
    // Static contact shadow strips, flush to the ground (not real-time shadow maps).
    if(b<.04&&h>1&&len>.7){let c=groundColors[map].map(v=>v*.72);for(let side of [-1,1])add(longX?x:x+side*(t/2+.16),.004,longX?z+side*(t/2+.16):z,longX?len+.25:.32,.008,longX?.32:len+.25,c)}
@@ -20,7 +25,7 @@ export function decorate(add,map,boxes){
   if(k==='bench'){add(x,y+h/2+.03,z,w+.035,.08,d+.035,[.18,.24,.25]);}
   if(k==='desk'){add(x,y+h/2+.03,z,w+.14,.07,d+.14,[.27,.23,.19]);add(x,y+h/2+.25,z,.55,.42,.09,[.11,.16,.19]);add(x,y+h/2+.07,z+.21,.46,.04,.17,[.15,.18,.19]);add(x+w*.33,y+h/2+.12,z,.23,.18,.26,[.68,.74,.72]);}if(k==='cabinet'){for(let i=-1;i<=1;i++){add(x+w/2+.025,y+i*.42,z,.045,.36,d*.91,[.23,.29,.30]);add(x+w/2+.05,y+i*.42,z,.06,.045,.25,[.65,.68,.65]);}}
   if(map==='office'&&k==='officewall'&&w<10&&d<10){add(x,y-h/2+.1,z,w+.035,.18,d+.035,[.29,.34,.35]);}
-  if(map==='frost'&&!['tower','stair','lintel'].includes(k))add(x,y+h/2+.065,z,w+.07,.13,d+.07,[.88,.93,.95]);
+  if(map==='frost'&&!['tower','stair','lintel','ladder','doorframe'].includes(k))add(x,y+h/2+.003,z,w,.006,d,[.88,.93,.95],6);
   if(['bunker','penthouse','vent','train','tile','barrier','radar'].includes(k)){
    let c=[.22,.28,.31];for(let side of [-1,1]){add(x,y-h*.35,z+side*(d/2+.02),w,.16,.06,c);add(x,y+h*.38,z+side*(d/2+.02),w,.13,.06,c);
     if(k==='vent')for(let j=-w/2+.19;j<w/2;j+=.25)add(x+j,y+.12,z+side*(d/2+.04),.08,h*.56,.07,c);
@@ -52,13 +57,41 @@ export function terrainMesh(map){
 
 // Pipe runs are small round meshes baked into the environment, not individual draw calls.
 export function architectureMesh(map,boxes){
- if(!['foundry','frost','metro','rooftop'].includes(map))return [];
+ if(!['foundry','frost','metro','rooftop','dust','office','overwatch'].includes(map))return [];
  const data=[],color=map==='foundry'?[.36,.40,.38]:[.30,.36,.38];
- function pipe(a,b,r){let axis=b.map((v,i)=>v-a[i]),l=Math.hypot(...axis);if(l<.01)return;axis=axis.map(v=>v/l);let u=[-axis[2],0,axis[0]],v=[0,1,0];for(let j=0;j<8;j++){let vtx=(p,k)=>{let t=k*Math.PI/4,n=u.map((x,i)=>x*Math.cos(t)+v[i]*Math.sin(t));return [...p.map((x,i)=>x+r*n[i]),...n,...color]};let p0=vtx(a,j),p1=vtx(a,j+1),p2=vtx(b,j+1),p3=vtx(b,j);data.push(...p0,...p1,...p2,...p0,...p2,...p3)}}
+ function pipe(a,b,r){let axis=b.map((v,i)=>v-a[i]),l=Math.hypot(...axis);if(l<.01)return;axis=axis.map(v=>v/l);let u=Math.abs(axis[1])>.8?[1,0,0]:[-axis[2],0,axis[0]],v=[axis[1]*u[2]-axis[2]*u[1],axis[2]*u[0]-axis[0]*u[2],axis[0]*u[1]-axis[1]*u[0]];for(let j=0;j<8;j++){let vtx=(p,k)=>{let t=k*Math.PI/4,n=u.map((x,i)=>x*Math.cos(t)+v[i]*Math.sin(t));return [...p.map((x,i)=>x+r*n[i]),...n,...color]};let p0=vtx(a,j),p1=vtx(a,j+1),p2=vtx(b,j+1),p3=vtx(b,j);data.push(...p0,...p1,...p2,...p0,...p2,...p3)}}
  for(const [x,y,z,w,h,d,k] of boxes){
-  if(!['steelwall','bunkerwall','trainwall','cladwall'].includes(k)||h<2.1||Math.max(w,d)<2.5)continue;
+  if(!['steelwall','bunkerwall','trainwall','cladwall','masonry','officewall'].includes(k)||h<2.1||Math.max(w,d)<2.5)continue;
   const longX=w>=d,offset=(longX?d:w)/2+.07,Y=y+h/2-.27,len=(longX?w:d)*.86;
-  for(let side of [-1,1]){let a=longX?[x-len/2,Y,z+side*offset]:[x+side*offset,Y,z-len/2],b=longX?[x+len/2,Y,z+side*offset]:[x+side*offset,Y,z+len/2];pipe(a,b,.055)}
+  for(let side of [-1,1]){let a=longX?[x-len/2,Y,z+side*offset]:[x+side*offset,Y,z-len/2],b=longX?[x+len/2,Y,z+side*offset]:[x+side*offset,Y,z+len/2];pipe(a,b,.045);if(k!=='officewall'){let top=longX?[x+len/2,Y,z+side*offset]:[x+side*offset,Y,z+len/2];pipe(top,[top[0],y-h/2+.10,top[2]],.036)}}
  }
  return data;
+}
+
+
+// Large original atmospheric dome: baked with the world as one draw call.
+export function atmosphereMesh(map){
+ if(['office','metro'].includes(map))return [];
+ const out=[],col=[16.18,.40,.65],R=96,segments=32,rings=12;
+ const point=(j,k)=>{let lat=-.08+j*(Math.PI/2+.08)/rings,a=k*Math.PI*2/segments;return [R*Math.cos(lat)*Math.cos(a),R*Math.sin(lat),R*Math.cos(lat)*Math.sin(a),0,1,0,...col]};
+ for(let j=0;j<rings;j++)for(let k=0;k<segments;k++){let a=point(j,k),b=point(j,k+1),c=point(j+1,k+1),d=point(j+1,k);out.push(...a,...b,...c,...a,...c,...d)}return out;
+}
+// Rounded hard-surface profiles inside the corresponding collision bounds.
+export function propProfile(type){if(!['rock','vent','pillar'].includes(type))return null;const out=[],n=type==='rock'?10:12,rows=type==='rock'?[[-.5,.84],[-.32,1],[.22,.96],[.5,.64]]:[[-.5,.92],[-.43,1],[.43,1],[.5,.92]];
+ let ring=(j,i)=>{let [y,r]=rows[j],t=i*Math.PI*2/n,c=Math.cos(t),s=Math.sin(t),exp=type==='pillar'?.6:type==='vent'?.22:.78;let wob=type==='rock'?1-.07*(.5+.5*Math.sin(i*2.7+j*3.1)):1;return [Math.sign(c)*Math.pow(Math.abs(c),exp)*r*.5*wob,y,Math.sign(s)*Math.pow(Math.abs(s),exp)*r*.5*wob]};
+ let tri=(a,b,c)=>{let u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),q=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...q)||1;let mid=a.map((v,i)=>(v+b[i]+c[i])/3);if(q.reduce((a,v,i)=>a+v*mid[i],0)<0)q=q.map(v=>-v);for(let p of [a,b,c])out.push(...p,...q.map(v=>v/l));};
+ for(let j=0;j<rows.length-1;j++)for(let i=0;i<n;i++){let k=(i+1)%n;tri(ring(j,i),ring(j,k),ring(j+1,k));tri(ring(j,i),ring(j+1,k),ring(j+1,i));}
+ for(let i=0;i<n;i++){tri([0,-.5,0],ring(0,i+1),ring(0,i));tri([0,.5,0],ring(rows.length-1,i),ring(rows.length-1,i+1));}return out;
+}
+
+
+// Cheap baked directional floor lighting. Grid vertices receive a static ambient/occlusion
+// estimate during map construction; no shadow maps, extra per-frame draw calls or textures.
+export function groundLightMesh(map,boxes,half,material){
+ const out=[],grid=Math.ceil((half*2+1)/1.6),size=(half*2+1)/grid,base=groundColors[map],points=[];
+ const indoor=map==='office'||map==='metro',ray=[-8,13,6.7];
+ const cast=(x,z,b)=>{if(b[6]==='ladder'||b[1]+b[4]/2<.15)return false;let near=.002,far=1,o=[x,.012,z];for(let j=0;j<3;j++){let lo=(b[j]-b[j+3]*.5-o[j])/ray[j],hi=(b[j]+b[j+3]*.5-o[j])/ray[j];near=Math.max(near,Math.min(lo,hi));far=Math.min(far,Math.max(lo,hi));if(near>far)return false}return true};
+ for(let j=0;j<=grid;j++)for(let i=0;i<=grid;i++){let x=-half-.5+i*size,z=-half-.5+j*size,occ=false,near=2;for(let b of boxes){if(b[6]==='ladder'||b[1]-b[4]/2>.12||b[1]+b[4]/2<.25)continue;let dx=Math.max(0,Math.abs(x-b[0])-b[3]/2),dz=Math.max(0,Math.abs(z-b[2])-b[5]/2);near=Math.min(near,dx*dx+dz*dz);}
+ if(!indoor)occ=boxes.some(b=>cast(x,z,b));let k=(occ?.76:1)*(.77+.23*Math.min(1,Math.sqrt(near)/.85));let color=base.map(v=>v*k);points.push([x,-.007,z,0,1,0,color[0]+material*2,color[1],color[2]])}
+ for(let j=0;j<grid;j++)for(let i=0;i<grid;i++){let k=j*(grid+1)+i,a=points[k],b=points[k+1],c=points[k+grid+2],d=points[k+grid+1];out.push(...a,...b,...c,...a,...c,...d)}return out;
 }

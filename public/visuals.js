@@ -8,7 +8,7 @@ export const materialFor=(type,map)=>{
  if(['snowwall','rock'].includes(type))return 6;
  return 1;
 };
-export const visualColors={steelwall:[.31,.37,.38],masonry:[.72,.59,.43],bunkerwall:[.40,.45,.46],cladwall:[.44,.47,.47],trainwall:[.43,.49,.53],lintel:[.45,.49,.46],doorframe:[.23,.27,.25],bench:[.27,.35,.37]};
+export const visualColors={steelwall:[.40,.43,.42],masonry:[.75,.66,.54],bunkerwall:[.49,.52,.52],cladwall:[.48,.50,.49],trainwall:[.49,.54,.56],lintel:[.45,.49,.46],doorframe:[.23,.27,.25],bench:[.27,.35,.37]};
 // Tapered, smooth-normal volume used for rounded limbs, helmet and padded equipment.
 // 5 cross-sections, 8 or 12 sides. No skinning or additional per-frame mesh allocation.
 export function roundedVolume(sides=10,bevel=.23){

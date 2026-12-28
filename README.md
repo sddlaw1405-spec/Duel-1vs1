@@ -109,3 +109,8 @@ The home screen separates match creation, room joining, solo/bot play and person
 - Q/E: hold to lean left/right; release to return. Both keys cancel. Walls constrain head and shoulder movement; jumping disables lean. Server uses the same lean simulation for hits and projectile origins.
 - G selects grenades, H holds/releases (replaces E).
 - Nine original redesigned viewmodels, separate animated parts and aligned sights; map geometry and adaptive rendering unchanged.
+
+## DUEL 1.7.0 — Field Interface
+- Operator HUD: compact pose-linked weapon and health instrumentation; no new game mechanics.
+- Original sky, weathered material treatment, baked ground lighting, rounded hard-surface profiles, facade trim and collidable arch segments.
+- Q/E now align camera roll with lateral lean. Substepped movement, solid support surfaces, ceiling clearance, arena boundaries and overlap recovery share the authoritative client/server simulation.
