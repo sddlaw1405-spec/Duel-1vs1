@@ -146,3 +146,12 @@
 #menuSettings output{color:#c6ebff}
 
 #grenadeLabel{white-space:normal;max-width:320px;line-height:1.35;overflow-wrap:anywhere}
+
+#bombTimer{position:fixed;top:66px;left:50%;transform:translateX(-50%);width:min(360px,78vw);background:#121c22e8;border:1px solid #d6a64c80;padding:7px 10px;z-index:6;color:#ffcf80;font-size:12px}
+.bomb-timer-label,.plant-label{display:flex;align-items:center;justify-content:space-between;gap:12px;letter-spacing:1px;font-variant-numeric:tabular-nums}
+.bomb-track,.plant-track{height:5px;margin-top:6px;overflow:hidden;background:#5d605953}
+.bomb-track i,.plant-track i{height:100%;display:block;width:0%;background:#ffbb56;transition:width .06s linear}
+#bombTimer.urgent{border-color:#ff735b;color:#ff8c76}#bombTimer.urgent i{background:#ff6555}
+#game:has(#bombTimer:not([hidden])) #objective{top:116px}
+#plantProgress{position:fixed;left:50%;top:63%;transform:translateX(-50%);width:min(330px,76vw);padding:11px 15px;background:#111b20e9;border:1px solid #aeb8ac65;color:#f1dfbf;z-index:6;font-size:12px;pointer-events:none}
+.plant-track{height:7px}.plant-track i{background:#e8c270}

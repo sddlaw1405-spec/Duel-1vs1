@@ -11,5 +11,5 @@ export function sampleReplay(replay,t,allowed){
  const players=B.players.map(q=>{let a=A.players.find(v=>v.id===q.id)||q;return {...q,x:mix(a.x,q.x,k),y:mix(a.y,q.y,k),z:mix(a.z,q.z,k),yaw:angle(a.yaw,q.yaw,k),pitch:mix(a.pitch,q.pitch,k)}});
  const killer=players.find(q=>q.id===replay.killer);if(!killer)return null;
  const shot=replay.events.filter(e=>e.kind==='shot'&&e.id===killer.id&&at>=e.atTime&&at-e.atTime<180).at(-1);
- return {players,killer,doors:B.doors,progress:Math.min(1,(t-replay.start)/replay.duration),shot:shot?1-(at-shot.atTime)/180:0};
+ return {players,killer,doors:B.doors,doorAngles:B.doorAngles?.map((q,i)=>mix(A.doorAngles?.[i]??q,q,k)),progress:Math.min(1,(t-replay.start)/replay.duration),shot:shot?1-(at-shot.atTime)/180:0};
 }

@@ -18,20 +18,27 @@ export function slot(r,requested){let count=[0,0];for(let p of teamPlayers(r))co
 export function openSpot(map,x,z,r=.55){const h=MAP_INFO[map].half;let boxes=MAPS[map];for(let k=0;k<120;k++){let a=k===0?0:Math.ceil(k/8)*1.1,t=k*2.399,X=clamp(x+Math.cos(t)*a,-h+1.5,h-1.5),Z=clamp(z+Math.sin(t)*a,-h+1.5,h-1.5);if(!blocked(X,Z,0,r,boxes))return [X,floorHeight(X,Z,boxes,.26,.36),Z]}return [...MAP_INFO[map].spawns[0][1]]}
 export function spawnPoint(r,p,random=false){let pos=teamPlayers(r).filter(q=>q.team===p.team).indexOf(p),side=(p.team+(r.round>12?1:0))%2,sp=MAP_INFO[r.map].spawn;let [x,,z]=MAP_INFO[r.map].spawns[side][[1,0,2][Math.max(0,pos)%3]];if(random){for(let k=0;k<12;k++){let q=openSpot(r.map,(Math.random()-.5)*sp*1.6,(Math.random()-.5)*sp*1.6);if(opponents(r,p).every(e=>!nearby(e,q,7)&&MAPS[r.map].some(b=>rayBox([e.x,e.y+1.43,e.z],[q[0]-e.x,q[1]-e.y,q[2]-e.z],b)!==null))&&allies(r,p).every(e=>!nearby(e,q,1.3)))return q}}return openSpot(r.map,x,z)}
 export function setupObjective(r){let sp=MAP_INFO[r.map].spawn,sites=MAP_INFO[r.map].sites.map(([x,,z])=>openSpot(r.map,x,z)),center=openSpot(r.map,0,0),base=MAP_INFO[r.map].spawns.map(s=>s[1]);
- r.objective={kind:r.mode,sites,center,base,progress:[0,0],holder:null,stage:0,charge:0,flags:base.map(at=>({at,home:at,carrier:null})),armed:false,interact:null};
+ r.objective={kind:r.mode,sites,center,base,progress:[0,0],holder:null,stage:0,charge:0,flags:base.map(at=>({at,home:at,carrier:null})),armed:false,interact:null,bombDuration:30000,result:null};
  if(r.mode==='roulette'||r.randomConditions&&['classic','aim','random','pistol','blackout'].includes(r.mode)){r.objective.rule=['elimination','hill','pistol'][Math.floor(Math.random()*3)];r.objective.equipment={armor:[0,50,100][Math.floor(Math.random()*3)],grenade:Math.floor(Math.random()*4)}}
- if(r.mode==='retake'){r.objective.kind='bomb';r.objective.armed=true;r.objective.at=sites[r.round%2];r.objective.expires=Date.now()+33000}
+ if(r.mode==='retake'){r.objective.kind='bomb';r.objective.armed=true;r.objective.at=sites[r.round%2];r.objective.expires=Date.now()+33000;r.objective.bombDuration=30000}
 
 }
-const canUse=(p)=>p.hp>0&&(p.input?.interact||p.bot);
-function use(o,key,p,dt,seconds){if(o.interact?.key!==key||o.interact?.id!==p.id)o.interact={key,id:p.id,value:0};o.interact.value+=dt/seconds;return o.interact.value>=1}
+export const PLANT_SECONDS=2.5,DEFUSE_SECONDS=4,BOMB_MILLISECONDS=30000;
+const canUse=(p,t)=>p.hp>0&&(p.bot||p.input?.interact&&(p.lastInput===undefined||t-p.lastInput<=650)&&!p.input.f&&!p.input.s&&!p.input.jump&&!p.input.fire&&!p.input.shot&&!p.input.heavy)&&p.grounded!==false;
+function use(o,key,p,dt,seconds){if(o.interact?.key!==key||o.interact?.id!==p.id)o.interact={key,id:p.id,value:0,seconds,at:[p.x,p.y,p.z]};o.interact.value=Math.min(1,o.interact.value+dt/seconds);return o.interact.value>=1}
+
 const award=(r,team,n=1)=>{r.teamScore[team]+=n;for(let p of teamPlayers(r).filter(p=>p.team===team))p.score=r.teamScore[team]};
 export function objectives(r,dt,t,api){
  let o=r.objective;if(!o)return false;let live=teamPlayers(r).filter(alive),mode=o.rule==='hill'?'hill':r.mode==='retake'?'bomb':r.mode;
  if(mode==='bomb'){
-  let attacker=(r.round-1)%2,defender=1-attacker;let sites=r.sizes[0]+r.sizes[1]>2?o.sites:o.sites.slice(0,1);
-  if(!o.armed){let p=live.find(p=>p.team===attacker&&canUse(p)&&sites.some(s=>nearby(p,s,2.5)));if(p&&use(o,'arm',p,dt,2.5)){o.armed=true;o.at=sites.find(s=>nearby(p,s,2.5));o.expires=t+30000;o.interact=null;r.until=o.expires;api.event({kind:'objective',text:'ЗАРЯД АКТИВИРОВАН'})}else if(!p)o.interact=null;
-  }else{let p=live.find(p=>p.team===defender&&canUse(p)&&nearby(p,o.at,2.5));if(p&&use(o,'disarm',p,dt,4)){api.finish(p);return true}if(!p)o.interact=null;if(t>=o.expires){api.finish(teamPlayers(r).find(p=>p.team===attacker));return true}}
+  let attacker=(r.round-1)%2,defender=1-attacker,sites=o.sites;
+  if(!o.armed){let eligible=p=>p.team===attacker&&canUse(p,t)&&sites.some(s=>nearby(p,s,2.5)),p=live.find(q=>q.id===o.interact?.id&&eligible(q))||live.find(eligible);
+   if(p&&use(o,'arm',p,dt,PLANT_SECONDS)){o.armed=true;o.at=[p.x,p.y,p.z];o.site=sites.findIndex(s=>nearby(p,s,2.5));o.expires=t+BOMB_MILLISECONDS;o.bombDuration=BOMB_MILLISECONDS;o.interact=null;r.until=o.expires;api.event({kind:'objective',text:'ЗАРЯД АКТИВИРОВАН',action:'plant',at:o.at})}else if(!p)o.interact=null;
+  }else{
+   if(t>=o.expires){o.result='detonated';o.armed=false;o.interact=null;api.event({kind:'objective',text:'ЗАРЯД ВЗОРВАН',action:'detonate',at:o.at});api.finish(teamPlayers(r).find(p=>p.team===attacker));return true}
+   let eligible=p=>p.team===defender&&canUse(p,t)&&nearby(p,o.at,2.5),p=live.find(q=>q.id===o.interact?.id&&eligible(q))||live.find(eligible);
+   if(p&&use(o,'disarm',p,dt,DEFUSE_SECONDS)){o.result='defused';o.armed=false;o.interact=null;api.event({kind:'objective',text:'ЗАРЯД ОБЕЗВРЕЖЕН',action:'defuse',at:o.at});api.finish(p);return true}if(!p)o.interact=null;
+  }
  }
  if(mode==='hill'){
   let within=live.filter(p=>nearby(p,o.center,3.8)),teams=new Set(within.map(p=>p.team));if(teams.size===1){let team=within[0].team;o.holder=team;o.progress[team]+=dt;if(roundHill(r)){if(o.progress[team]>=8){api.finish(within[0]);return true}}else if(o.progress[team]>=1){o.progress[team]-=1;award(r,team);if(r.teamScore[team]>=r.targetScore){api.finish(within[0],true,true);return true}}}else o.holder=null;
@@ -45,7 +52,7 @@ export function objectives(r,dt,t,api){
  return false
 }
 export function botGoal(r,p){let o=r.objective;if(!o)return null;if(p.command==='hold'&&p.commandAt)return p.commandAt;if(p.command==='follow'){let lead=allies(r,p).find(a=>!a.bot&&a.hp>0);if(lead)return [lead.x,lead.y,lead.z]}if(p.command==='attack'&&p.commandAt)return p.commandAt;
- if(r.mode==='hill'||o.rule==='hill')return o.center;if(['bomb','retake'].includes(r.mode))return o.armed?o.at:o.sites[p.team%o.sites.length];if(r.mode==='flag'){let f=o.flags[1-p.team];return f.carrier===p.id?o.base[p.team]:f.at}return null}
+ if(r.mode==='hill'||o.rule==='hill')return o.center;if(['bomb','retake'].includes(r.mode))return o.armed?o.at:o.sites.reduce((best,s)=>nearby(p,s,Math.hypot(p.x-best[0],p.z-best[2],p.y-best[1]))?s:best,o.sites[0]);if(r.mode==='flag'){let f=o.flags[1-p.team];return f.carrier===p.id?o.base[p.team]:f.at}return null}
 // A cached multi-height grid, with stair/ladder waypoints and reverse route fields.
 const grids=new Map();
 function makeGrid(name){let map=MAPS[name],h=MAP_INFO[name].half,step=name==='overwatch'?1.5:1.10,nodes=[],cells=new Map();function add(x,z,y){let key=Math.round(x/step)+','+Math.round(z/step),a=cells.get(key)||[];if(a.some(n=>Math.abs(n.y-y)<.15&&Math.hypot(n.x-x,n.z-z)<.28))return;let n={x,y,z,id:nodes.length,links:[]};nodes.push(n);a.push(n);cells.set(key,a)}

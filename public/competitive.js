@@ -1,3 +1,4 @@
+import {doorSegments,quantizeDoor} from './door-motion.js';
 import {PLAN_DATA} from './plan-data.js';
 // The approved floorplan is the source of the walkable footprint. Walls trace its
 // boundary; negative space is collision-only, never rendered as a field of boxes.
@@ -70,7 +71,7 @@ for(const [name,plan] of Object.entries(PLAN_DATA)){
   const piece=(a,e,base,top,type,thick=.30)=>{let center=(a+e)/2; b.push(axis?[q,(base+top)/2,center,thick,top-base,e-a,type]:[center,(base+top)/2,q,e-a,top-base,thick,type])};
   piece(lo-.11,left,0,H,style);piece(right,hi+.11,0,H,style);piece(left,right,h,H,'lintel');
   piece(left-.075,left,0,h,'doorframe',.37);piece(right,right+.075,0,h,'doorframe',.37);piece(left-.075,right+.075,h,h+.09,'doorframe',.37);
-  let d=axis?[q,h/2,mid,.20,h,clear,'door']:[mid,h/2,q,clear,h,.20,'door'];doors.push(d);info.portals.push({lo,hi,left,right,axis,center:mid,plane:q,height:h});
+  let d=axis?[q,h/2,mid,.20,h,clear,'door']:[mid,h/2,q,clear,h,.20,'door'];doors.push(d);info.portals.push({lo,hi,left,right,axis,center:mid,plane:q,height:h,sign:1});
  }
  // Small solid pieces of interior cover, positioned at edges of planting rooms.
  // Both plant centers and routes remain clear; all cover uses common collision geometry.
@@ -83,4 +84,5 @@ for(const [name,plan] of Object.entries(PLAN_DATA)){
 
 }
 const cache=new Map();
-export function collisionMap(name,closed=[]){const key=name+':'+closed.map(Number).join('');if(!cache.has(key))cache.set(key,[...MAPS[name],...DOORS[name].filter((_,i)=>closed[i])]);return cache.get(key)}
+export function collisionMap(name,closed=[],angles=null){const fractions=angles?.length?angles.map(quantizeDoor):null,key=name+':'+(fractions?fractions.join(','):closed.map(Number).join(''));if(!cache.has(key)){if(cache.size>=100)cache.delete(cache.keys().next().value);cache.set(key,[...MAPS[name],...(fractions?DOORS[name].flatMap((b,i)=>doorSegments(b,fractions[i]??0,MAP_INFO[name].portals[i].sign)):DOORS[name].filter((_,i)=>closed[i]))])}return cache.get(key)}
+
