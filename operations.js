@@ -1,5 +1,5 @@
 import {topAt} from './public/ramps.js';
-import {MAPS,MAP_INFO,MODES,CONTINUOUS,DIFFICULTIES,ROLES,blocked,solidOverlap,move,floorHeight,eye,rayBox} from './public/shared.js';
+import {MAPS,MAP_INFO,DOORS,MODES,CONTINUOUS,DIFFICULTIES,ROLES,blocked,solidOverlap,move,floorHeight,eye,rayBox} from './public/shared.js';
 export const alive=p=>p.hp>0;
 export const teamPlayers=r=>r.players;
 export const opponents=(r,p)=>r.players.filter(q=>q!==p&&q.hp>0&&q.team!==p.team);
@@ -53,6 +53,7 @@ function makeGrid(name){let map=MAPS[name],h=MAP_INFO[name].half,step=name==='ov
  const sample=(x,z)=>{for(let y of surfaces(x,z))add(x,z,y)};
  for(let x=-h+1.5;x<h-1;x+=step)for(let z=-h+1.5;z<h-1;z+=step)sample(x,z);
  for(let b of map)if(b[6]==='ramp'||b[6]==='deck'){let axis=b[6]==='ramp'&&Math.abs(b[7])===1?0:2;for(let t=-b[axis+3]/2-.4;t<b[axis+3]/2+.5;t+=.35)sample(b[0]+(axis===0?t:0),b[2]+(axis===2?t:0))}
+ for(let d of DOORS[name]){let axis=d[3]>d[5]?2:0;for(let t of [-1.0,-.55,0,.55,1.0])sample(d[0]+(axis===0?t:0),d[2]+(axis===2?t:0))}
  for(let a of nodes){let X=Math.round(a.x/step),Z=Math.round(a.z/step);for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let b of cells.get((X+dx)+','+(Z+dz))||[]){if(a===b||Math.hypot(a.x-b.x,a.z-b.z)>2.2||Math.abs(b.y-a.y)>.78)continue;let ok=true;for(let k=1;k<=5;k++){let x=a.x+(b.x-a.x)*k/5,z=a.z+(b.z-a.z)*k/5,target=a.y+(b.y-a.y)*k/5;if(!surfaces(x,z).some(y=>Math.abs(y-target)<.40)){ok=false;break}}if(ok)a.links.push(b.id)}}
  for(let a of nodes)a.in=[];for(let a of nodes)for(let b of a.links)nodes[b].in.push(a.id);return {nodes,cells,step,cache:new Map()}}
 export function route(name,p,target,t){let g=grids.get(name);if(!g){g=makeGrid(name);grids.set(name,g)}let nearest=(x,y,z)=>{let b=null,d=Infinity;let X=Math.round(x/g.step),Z=Math.round(z/g.step),near=[];for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)near.push(...(g.cells.get((X+i)+','+(Z+j))||[]));for(let n of near.length?near:g.nodes){let v=(n.x-x)**2+(n.z-z)**2+(n.y-y)**2*4;if(v<d){d=v;b=n}}return b};let start=nearest(p.x,p.y,p.z),end=nearest(target[0],target[1],target[2]);if(!start||!end)return target;let c=g.cache.get(end.id);if(!c||t-c.t>1800){let next=new Map([[end.id,end.id]]),q=[end.id];for(let k=0;k<q.length;k++)for(let id of g.nodes[q[k]].in)if(!next.has(id)){next.set(id,q[k]);q.push(id)}c={next,t};if(g.cache.size>=24)g.cache.delete(g.cache.keys().next().value);g.cache.set(end.id,c)}let n=g.nodes[c.next.get(start.id)];return n&&n!==start?[n.x,n.y,n.z]:target}

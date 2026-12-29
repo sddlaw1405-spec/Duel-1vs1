@@ -59,8 +59,28 @@ for(const [name,plan] of Object.entries(PLAN_DATA)){
   for(let xx of [a,d-.12]){let cursor=c;for(let zz of [18.1,22.0,26.0]){rect(xx,cursor,xx+.12,zz-.55,0,2.7,'trainwall');rect(xx,zz-.55,xx+.12,zz+.55,2.1,2.7,'trainwall');cursor=zz+.55}rect(xx,cursor,xx+.12,e,0,2.7,'trainwall')}
   for(let z of [19.8,24.2]){box(a+.38,.41,z,.53,.82,1.0,'bench');box(d-.38,.41,z,.53,.82,1.0,'bench')}
  }
- // Doors span real connector mouths; opening restores original walkable footprint.
- for(let [x,z,w,axis] of plan.doors){let d=axis?[X(x),1.25,Z(z),.16,2.5,w,'door']:[X(x),1.25,Z(z),w,2.5,.16,'door'];doors.push(d)}
+ // The portal is fitted to the actual cross-section, not the approximate plan symbol.
+ // Solid side jambs fill the entire gap; the leaf slides into its pocket when open.
+ info.portals=[];
+ for(let [px,pz,nominal,axis] of plan.doors){
+  let x=X(px),z=Z(pz),along=axis?2:0,across=axis?0:2,c=axis?z:x,q=axis?x:z,lo=-Infinity,hi=Infinity;
+  for(let v of b){if(v[6]!=='void'||Math.abs(v[across]-q)>v[across+3]/2+.10)continue;let a=v[along]-v[along+3]/2,e=v[along]+v[along+3]/2;if(e<=c)lo=Math.max(lo,e);if(a>=c)hi=Math.min(hi,a)}
+  if(!Number.isFinite(lo)||!Number.isFinite(hi)||hi-lo<1.6)throw Error('Invalid door portal '+name);
+  let clear=Math.min(1.82,hi-lo-.36),mid=Math.max(lo+clear/2+.18,Math.min(hi-clear/2-.18,c)),left=mid-clear/2,right=mid+clear/2,h=2.28;
+  const piece=(a,e,base,top,type,thick=.30)=>{let center=(a+e)/2; b.push(axis?[q,(base+top)/2,center,thick,top-base,e-a,type]:[center,(base+top)/2,q,e-a,top-base,thick,type])};
+  piece(lo-.11,left,0,H,style);piece(right,hi+.11,0,H,style);piece(left,right,h,H,'lintel');
+  piece(left-.075,left,0,h,'doorframe',.37);piece(right,right+.075,0,h,'doorframe',.37);piece(left-.075,right+.075,h,h+.09,'doorframe',.37);
+  let d=axis?[q,h/2,mid,.20,h,clear,'door']:[mid,h/2,q,clear,h,.20,'door'];doors.push(d);info.portals.push({lo,hi,left,right,axis,center:mid,plane:q,height:h});
+ }
+ // Small solid pieces of interior cover, positioned at edges of planting rooms.
+ // Both plant centers and routes remain clear; all cover uses common collision geometry.
+ info.addedCover=[];
+ const types={oldtown:['crate','barrel'],office:['cabinet','desk'],foundry:['crate','machine'],metro:['bench','cabinet'],overwatch:['barrier','crate']}[name];
+ const free=(x,z,w,d)=>!b.some(v=>v[1]-v[4]/2<1.65&&v[1]+v[4]/2>.05&&Math.abs(v[0]-x)<(v[3]+w)/2+.72&&Math.abs(v[2]-z)<(v[5]+d)/2+.72)&&!doors.some(v=>Math.hypot(v[0]-x,v[2]-z)<2.8)&&!spawns.flat().some(p=>Math.hypot(p[0]-x,p[2]-z)<3)&&!sites.some(p=>Math.hypot(p[0]-x,p[2]-z)<1.9);
+ const addCover=(x,z,k)=>{let w=k==='barrel'?.72:k==='desk'||k==='bench'?1.45:1.05,d=k==='barrier'?.50:k==='bench'?.55:.82,h=k==='cabinet'?1.45:k==='bench'?.85:k==='barrel'?1.05:k==='barrier'?1.05:1.12;if(!free(x,z,w,d))return false;let v=[x,h/2,z,w,h,d,k];b.push(v);info.addedCover.push(v);return true};
+ for(let [i,[x,,z]] of sites.entries()){let count=0;for(let r of [2.4,3.2,4.0,4.8]){for(let j=0;j<12;j++){let a=j*Math.PI/6+i*.35;if(addCover(x+Math.cos(a)*r,z+Math.sin(a)*r,types[count%2]))count++;if(count>=2)break}if(count>=2)break}}
+ for(let r of info.buildings.filter(r=>!/^([AB] ·|T$|CT$)/.test(r.name))){if(info.addedCover.length>=8)break;for(let [sx,sz] of [[.28,.25],[-.28,-.25],[.28,-.25],[-.28,.25]])if(addCover(r.x+r.w*sx,r.z+r.d*sz,types[info.addedCover.length%2]))break}
+
 }
 const cache=new Map();
 export function collisionMap(name,closed=[]){const key=name+':'+closed.map(Number).join('');if(!cache.has(key))cache.set(key,[...MAPS[name],...DOORS[name].filter((_,i)=>closed[i])]);return cache.get(key)}

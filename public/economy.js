@@ -1,0 +1,2 @@
+export const ECONOMY=Object.freeze({start:800,cap:8000,win:1750,loss:1350,lossStep:300,lossMax:2250,draw:1350,armor:850,helmet:450,ammo:200});
+export function settleEconomy(p,result){p.lossStreak=result==='win'||result==='draw'?0:Math.min(4,(p.lossStreak||0)+1);let reward=result==='win'?ECONOMY.win:result==='draw'?ECONOMY.draw:Math.min(ECONOMY.lossMax,ECONOMY.loss+(p.lossStreak-1)*ECONOMY.lossStep);p.money=Math.min(ECONOMY.cap,p.money+reward);p.roundReward=reward;return reward}

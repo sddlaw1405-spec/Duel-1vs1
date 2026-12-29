@@ -1,5 +1,5 @@
 import {makeAtlas,ATLAS_SIZE} from './public/environment.js';
-import {MAP_INFO,MAPS,blocked,W,OPERATORS} from './public/shared.js';
+import {MAP_INFO,MAPS,DOORS,blocked,W,OPERATORS} from './public/shared.js';
 import {spawnYaw} from './operations.js';
 import fs from 'node:fs';import {gunzipSync} from 'node:zlib';import {assembleAssets} from './public/asset-pack.js';import {Renderer} from './public/render.js';
 const constants={VERTEX_SHADER:35633,FRAGMENT_SHADER:35632,ARRAY_BUFFER:34962,STATIC_DRAW:35044,DYNAMIC_DRAW:35048,FLOAT:5126,TRIANGLES:4,DEPTH_TEST:2929,COLOR_BUFFER_BIT:16384,DEPTH_BUFFER_BIT:256};
@@ -18,4 +18,6 @@ for(let operator of Object.keys(OPERATORS))for(let team of [0,1]){r.detail=2;ops
  let p={id:'q',x,y,z,weapon:10,yaw:Math.PI-yaw,hp:100,team,operator,grounded:true};r.frame({x:x+Math.sin(yaw)*2.8,y:1.55,z:z+Math.cos(yaw)*2.8,yaw:-yaw,pitch:-.17},[p],null,[],[],null,0,-1,false,false,'overwatch');frames.push({name:'operator_'+operator+'_'+team,ops})}
 for(let i=0;i<buffers.length;i++)if(buffers[i]===null)buffers[i]=Buffer.alloc(36).toString('base64');
 for(let map of Object.keys(MAPS)){let [x,y,z]=MAP_INFO[map].sites[0];ops=[];r.prevWeapon=1;r.switchAt=-1000;r.ads=0;r.frame({x,y:y+1.43,z,yaw:spawnYaw(map,x,y,z),pitch:0},[],'me',[{id:3,x:x+1,y:1.5,z:z-3,v:[10,0,-90]}],[{kind:'impact',at:[x+1,1,z-2],t:performance.now()-50}],1,.96,-1,false,false,map);frames.push({name:map+'_shot',ops})}
+for(let map of Object.keys(MAPS)){for(let [n,d] of DOORS[map].entries()){for(let closed of [true,false]){ops=[];let x=d[0],z=d[2]+(d[3]>d[5]?1.7:0);if(d[3]<d[5])x+=1.7;r.frame({x,y:1.55,z,yaw:d[3]>d[5]?0:-Math.PI/2,pitch:0},[],null,[],[],null,0,-1,false,false,map,[],[],0,-1,0,{doors:DOORS[map].map((_,i)=>closed&&i===n)});frames.push({name:map+'_door_'+n+'_'+(closed?'closed':'open'),ops})}}}
+for(let i=0;i<4;i++){let [x,y,z]=MAP_INFO.office.sites[0];ops=[];r.frame({x,y:y+1.43,z,yaw:spawnYaw('office',x,y,z),pitch:0},[{id:'me',x,y,z,weapon:1,hp:100,operator:Object.keys(OPERATORS)[i]}],'me',[],[],1,0,-1,false,false,'office',[],[],0,0,i,{});frames.push({name:'grenade_'+i+'_held',ops})}
 console.log('Static vertices:' ,Object.fromEntries(Object.entries(r.worlds).map(([k,v])=>[k,v.count])));fs.writeFileSync('/tmp/duel15-gl.json',JSON.stringify({shaders,buffers,frames,atlas:Buffer.from(makeAtlas()).toString("base64"),atlasSize:ATLAS_SIZE,operatorJPEG:fs.readFileSync("public/assets/operators.jpg").toString("base64"),weaponJPEG:manifest.weaponAtlas?fs.readFileSync("public/assets/"+manifest.weaponAtlas).toString("base64"):null,worldJPEG:manifest.worldAtlas?fs.readFileSync("public/assets/"+manifest.worldAtlas).toString("base64"):null}));

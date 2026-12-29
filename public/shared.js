@@ -21,6 +21,9 @@ export const weaponSlot=i=>i===8?0:SECONDARY.includes(i)?2:1;
 export function inventoryOrder(owned){return [...owned].filter(i=>W[i]).sort((a,b)=>(weaponSlot(a)||3)-(weaponSlot(b)||3)||a-b)}
 export function selectSlot(owned,current,slot){let list=inventoryOrder(owned).filter(i=>weaponSlot(i)===slot);return list.length?list[(list.indexOf(current)+1)%list.length]:current}
 export function cycleWeapon(owned,current,dir){let list=inventoryOrder(owned);return list.length?list[(Math.max(0,list.indexOf(current))+Math.sign(dir)+list.length)%list.length]:current}
+// A distinct grenade item is kept client-side; actual throwing remains server-authoritative.
+export function inventoryItems(owned,grenades){return [...inventoryOrder(owned).map(i=>'w'+i),...grenades.map((n,i)=>n>0?'g'+i:null).filter(Boolean)]}
+export function cycleItem(owned,grenades,current,dir){let list=inventoryItems(owned,grenades);return list.length?list[(Math.max(0,list.indexOf(current))+Math.sign(dir)+list.length)%list.length]:current}
 export {MAPS,MAP_INFO,MAP_NAMES,DOORS,collisionMap} from './competitive.js';
 import {MAPS,MAP_INFO} from './competitive.js';
 export const {foundry:MAP,dust:DUST,frost:FROST,rooftop:ROOFTOP,metro:METRO}=MAPS;

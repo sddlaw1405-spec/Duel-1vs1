@@ -144,3 +144,5 @@
 #bindingsList button{min-width:105px;width:auto;padding:5px 10px;font-size:12px}
 #bindMessage{font-size:12px;min-height:1em;color:#a6c5d5}
 #menuSettings output{color:#c6ebff}
+
+#grenadeLabel{white-space:normal;max-width:320px;line-height:1.35;overflow-wrap:anywhere}
