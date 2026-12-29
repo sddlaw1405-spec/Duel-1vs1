@@ -59,9 +59,10 @@ export function decorate(add,map,boxes){
 
 // Original continuous low-poly terrain and radar dish; baked into the static arena buffer.
 export function terrainMesh(map){
- if(map!=='frost')return [];let out=[];
+ if(!['frost','overwatch'].includes(map))return [];let out=[];
  function tri(a,b,c,col){let u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;n=n.map(v=>v/l);if(n[1]<0)n=n.map(v=>-v);for(let p of [a,b,c])out.push(...p,...n,...col)}
- for(let i=0;i<22;i++){let a=i*2.399,r=48+i%3*7,h=12+(i*17%20),x=Math.sin(a)*r,z=Math.cos(a)*r,peak=[x+Math.sin(i)*2,h,z+Math.cos(i)*2];let ring=(rr,y,k)=>[x+Math.cos(k*Math.PI/4)*rr*(1+.12*Math.sin(i+k*8)),y+Math.sin(k*3+i)*1.1,z+Math.sin(k*Math.PI/4)*rr];for(let k=0;k<8;k++){let a=ring(9,0,k),b=ring(9,0,k+1),c=ring(4.5,h*.55,k),d=ring(4.5,h*.55,k+1);tri(a,b,c,[.38,.47,.54]);tri(b,d,c,[.47,.56,.63]);tri(c,d,peak,[.77,.84,.89]);}}
+ for(let i=0;i<22;i++){let a=i*2.399,r=map==='overwatch'?65+i%3*8:48+i%3*7,h=12+(i*17%20),x=Math.sin(a)*r,z=Math.cos(a)*r,peak=[x+Math.sin(i)*2,h,z+Math.cos(i)*2];let ring=(rr,y,k)=>[x+Math.cos(k*Math.PI/4)*rr*(1+.12*Math.sin(i+k*8)),y+Math.sin(k*3+i)*1.1,z+Math.sin(k*Math.PI/4)*rr];for(let k=0;k<8;k++){let a=ring(9,0,k),b=ring(9,0,k+1),c=ring(4.5,h*.55,k),d=ring(4.5,h*.55,k+1);tri(a,b,c,[.38,.47,.54]);tri(b,d,c,[.47,.56,.63]);tri(c,d,peak,[.77,.84,.89]);}}
+ if(map==='overwatch')return out;
  const pt=(r,k)=>[Math.cos(k*Math.PI/12)*r,7.1+r*r*.14,Math.sin(k*Math.PI/12)*r];
  for(let k=0;k<24;k++)for(let j=0;j<7;j++){let r=j*.48,s=r+.48,col=k%3===0?[.51,.60,.65]:[.67,.75,.80];let a=pt(r,k),b=pt(s,k),c=pt(s,k+1),d=pt(r,k+1);tri(a,b,c,col);tri(a,c,d,col)}
  return out;

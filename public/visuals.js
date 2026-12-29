@@ -1,12 +1,13 @@
 // Material IDs for the photo atlas and low-poly supporting geometry.
 export const materialFor=(type,map)=>{
- if(type==='ground')return ({foundry:1,dust:13,frost:6,rooftop:12,metro:4,overwatch:12,office:4,factory:1,oldtown:10,parking:12,cargo:12}[map]||1);
+ if(type==='ground')return ({foundry:1,dust:13,frost:6,rooftop:12,metro:4,overwatch:12,office:0,factory:1,oldtown:10,parking:12,cargo:12}[map]||1);
  if(['industrial','cladwall','steelwall','rust','blue','trainwall','vent','train','tower','rail','ladder'].includes(type))return 3;
  if(['brickface','masonry','sand','house','parapet','pillar','arch'].includes(type))return 2;
  if(['counter','meetingtable','table','desk','crate'].includes(type))return 5;
  if(type==='stucco')return 7;
  if(type==='sandface')return 14;
- if(['tile','officewall'].includes(type))return 4;
+ if(type==='officewall'||type==='ceiling'&&map==='office')return 0;
+ if(type==='tile')return 4;
  if(['snowwall','rock'].includes(type))return 6;
  return 1;
 };

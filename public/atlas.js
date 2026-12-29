@@ -8,9 +8,9 @@ export const MAP_DETAIL={
  dust:'Дворы, переулки, террасы',
  frost:'Бункеры, снежные проходы, вышки',
  rooftop:'Технические блоки, мостики, крыши',
- metro:'Вагоны, платформы, переходы',
+ metro:'Платформа, поезд, кассы и служебные помещения',
  overwatch:'Длинные линии, укрытые фланги',
- office:'Кабинеты, переходы, наклонная галерея',factory:'Станки, цеха, переходы',oldtown:'Кварталы, переулки, балконы',parking:'Гараж, автомобили, верхняя площадка',cargo:'Контейнеры, склад, погрузочная галерея'
+ office:'Два этажа, кабинеты и центральный атриум',factory:'Станки, цеха, переходы',oldtown:'Рыночный двор, арки и узкие улицы',parking:'Гараж, автомобили, верхняя площадка',cargo:'Контейнеры, склад, погрузочная галерея'
 };
 function poly(ctx,points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill()}
 // Isometric geometry illustration, not an external image; drawn only when the picker is opened.
@@ -47,7 +47,7 @@ export class Minimap{
  constructor(canvas){this.canvas=canvas;this.ctx=canvas?.getContext('2d');this.background=document.createElement('canvas');this.background.width=this.background.height=180;this.bg=this.background.getContext('2d');this.key='';}
  draw(name,me,players,shots,now,objective){
   if(!this.ctx||!this.bg||!MAPS[name]||!me)return;
-  const size=180,half=MAP_INFO[name].half,scale=(size-14)/(half*2),pt=(x,z)=>[size/2+x*scale,size/2+z*scale],level=me.y>=1.5?1.8:0,key=name+':'+level;
+  const size=180,half=MAP_INFO[name].half,scale=(size-14)/(half*2),pt=(x,z)=>[size/2+x*scale,size/2+z*scale],level=me.y>=1.5?MAP_INFO[name].upper:0,key=name+':'+level;
   if(this.key!==key){this.key=key;const g=this.bg;g.fillStyle='#101a1e';g.fillRect(0,0,size,size);g.fillStyle=level?'#172124':'#293538';g.fillRect(7,7,size-14,size-14);
    if(level)for(const [x,y,z,w,h,d,k] of MAPS[name]){if(!['deck','stair','terrace'].includes(k)||Math.abs(y+h/2-level)>.27)continue;const [px,pz]=pt(x-w/2,z-d/2);g.fillStyle='#293538';g.fillRect(px,pz,w*scale,d*scale);}
    for(const [x,y,z,w,h,d,k] of MAPS[name]){if(k==='ceiling'||k==='ladder')continue;let top=y+h/2,bottom=y-h/2;if(top<level+.05||bottom>level+2.6)continue;const [px,pz]=pt(x-w/2,z-d/2);g.fillStyle=['stair','deck','terrace'].includes(k)?'#6d7f7d':top<level+1.6?'#50605e':'#8c9791';g.fillRect(px,pz,Math.max(1,w*scale),Math.max(1,d*scale));}

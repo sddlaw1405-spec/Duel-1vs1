@@ -10,14 +10,14 @@ export function dressDistrict(add,map,info,boxes){
  };
  for(let r of info.buildings||[]){
   const [x,z,w,d,H]=[r.x,r.z,r.w,r.d,r.h],style=r.style,c=palettes[style]||palettes.industrial;
-  add(x,.009,z,w-.35,.012,d-.35,floor[style]||floor.industrial,style==='stucco'?5:style==='officewall'||style==='tile'?4:1);
+  add(x,.009,z,w-.35,.012,d-.35,floor[style]||floor.industrial,style==='stucco'?5:style==='officewall'?0:style==='tile'?4:1);
   // Cornice, gutter, fascia and actual roof light fixtures.
   for(let sign of [-1,1]){
    add(x,H+.13,z+sign*d/2,w+.35,.28,.16,c.map(t=>t*.81),1);add(x+sign*w/2,H+.13,z,.16,.28,d+.35,c.map(t=>t*.81),1);
    if(isTown(style)&&map==='oldtown'){add(x,H+.27,z+sign*d/2,w+.48,.12,.19,[.40,.23,.17],2)}
   }
   for(let j of [-1,1]){add(x+j*w*.24,H-.045,z,Math.min(w*.29,2.1),.065,.36,style==='officewall'?[.86,.89,.82]:[.86,.80,.62]);if(style==='industrial')add(x+j*w*.24,H-.14,z,.11,.21,d-.31,[.23,.27,.25]);}
-  if(style==='officewall'){for(let j of [-1,1]){add(x+j*w*.25,.021,z,w*.45,.012,d*.82,[.32,.37,.35],4);}}
+  if(style==='officewall'){for(let j of [-1,1]){add(x+j*w*.25,.021,z,w*.45,.012,d*.82,[.32,.37,.35],0);}}
   if(style==='stucco'&&map==='oldtown'){add(x,H+.38,z,w+.20,.30,d+.18,[.55,.29,.19],2)}
  }
  for(let b of boxes){
@@ -69,4 +69,43 @@ export function roofMesh(info,map){
  const tri=(a,b,c,col)=>{let u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;if(n[1]<0)n=n.map(q=>-q);for(let p of [a,b,c])data.push(...p,...n.map(q=>q/l),col[0]+4,col[1],col[2])};
  for(let {x,z,w,d,h} of info.buildings||[]){const e=h+.48,r=e+Math.min(w,d)*.24,A=[x-w/2-.28,e,z-d/2-.28],B=[x+w/2+.28,e,z-d/2-.28],C=[x+w/2+.28,e,z+d/2+.28],D=[x-w/2-.28,e,z+d/2+.28],E=[x,r,A[2]],F=[x,r,D[2]],col=[.46,.23,.15];for(let q of [[A,D,F],[A,F,E],[B,E,F],[B,F,C],[A,E,B],[D,C,F]])tri(...q,col)}
  return data;
+}
+
+// Scene-specific architectural materials/fixtures: no shared generic arena trim.
+// Static props are one batched mesh, with the original imported asset pack for furniture.
+export function landmarkDetails(add,name,info){
+ const metal=[.24,.29,.30],light=[.86,.89,.82],stone=[.60,.55,.44],h=info.half;
+ if(name==='oldtown'){
+  // Paved alley bands, raised door thresholds, painted shop awnings and chimney stacks.
+  for(let z=-12;z<=12;z+=.82){for(let x of [-3.1,-2.3,1.8,2.6])add(x,.023,z,.76,.018,.78,[(.45+(.03*Math.sin(z*1.6+x))),.42,.35],4)}
+  for(let r of info.routePlan.rooms){let x=r.x,z=r.z,H=r.h;add(x+r.w*.28,H+1.15,z+r.d*.25,.55,1.32,.56,[.53,.34,.25],2);add(x+r.w*.28,H+1.82,z+r.d*.25,.75,.16,.75,stone,1);
+   for(let [side,offset,width] of r.entries){let X=x+(side==='e'?r.w/2:side==='w'?-r.w/2:offset),Z=z+(side==='s'?r.d/2:side==='n'?-r.d/2:offset),v=side==='n'||side==='s';add(X,.035,Z,v?width+.25:.50,.06,v?.50:width+.25,stone,4);}
+  }
+ }
+ if(name==='office'){
+  // The upper room is separated from the atrium by a real floor and walls.
+  let r=info.upperRoom;if(r){add(r.x,r.base+.016,r.z,r.w-.32,.026,r.d-.32,[.31,.37,.36],0);add(r.x,r.base+r.h-.03,r.z,2.4,.07,.45,light);}
+  for(let x=-h+1.5;x<h;x+=2.9)for(let z=-h+1.5;z<h;z+=2.9){add(x,6.89,z,2.68,.045,2.68,[.68,.71,.67],0);if(Math.round((x+h)/2.9)%2===0)add(x,6.81,z,.43,.075,1.7,light);}
+  for(let side of [-1,1]){add(side*3.1,.026,0,.10,.018,22,[.32,.39,.39],4);add(side*3.3,.026,0,.045,.018,22,[.65,.65,.56],4);}
+ }
+ if(name==='foundry'){
+  // Overhead crane runways, I-beams and suspended industrial fixtures.
+  for(let x of [-12,12]){add(x,5.2,0,.23,.46,28,metal,3);add(x,5.47,0,.40,.09,28,[.40,.33,.23],3);add(x,4.94,0,.4,.09,28,metal,3)}
+  for(let z of [-11,-4,4,11]){add(0,5.65,z,26,.38,.27,metal,3);add(0,5.41,z,26,.09,.48,metal,3);add(0,5.04,z,1.7,.09,.47,light);}
+  add(0,5.08,0,24,.35,.55,[.76,.50,.17],3);add(-3,4.72,0,1.13,.36,.95,metal,3);
+  for(let z=-12;z<12;z+=1){add(2.4,.025,z,.065,.016,.95,[.72,.57,.23]);add(-2.4,.025,z,.065,.016,.95,[.72,.57,.23]);}
+ }
+ if(name==='metro'){
+  // Embedded track bed and sleepers, warning strip, platform ceiling beams.
+  for(let z=-12;z<=12;z+=.85){add(9.2,.026,z,3.45,.035,.78,[.25,.27,.25],1);add(9.2,.063,z,3.15,.064,.16,[.28,.27,.23],5);}
+  for(let x of [8.14,10.26])add(x,.11,0,.105,.1,24,[.31,.34,.35],3);
+  for(let z=-12;z<=12;z+=.72)add(5.68,.035,z,.17,.025,.66,[.77,.63,.24],4);
+  for(let z of [-11,-7,-3,1,5,9,13]){add(0,5.95,z,29,.28,.31,[.48,.53,.52],1);add(-2.4,5.75,z,1.9,.09,.40,light);add(4.0,5.75,z,1.9,.09,.40,light);}
+ }
+ if(name==='overwatch'){
+  // Radio mast and dish above the observation bunker, distinct highland silhouette.
+  for(let y=4;y<12;y+=1.2)for(let x of [-.6,.6])for(let z of [-.6,.6])add(x,y,z,.075,1.2,.075,metal,3);
+  for(let y=4;y<12;y+=1.2){add(0,y,-.6,1.25,.08,.08,metal);add(0,y,.6,1.25,.08,.08,metal);add(-.6,y,0,.08,.08,1.25,metal);add(.6,y,0,.08,.08,1.25,metal)}
+  add(0,12.3,0,.18,1.7,.18,metal);add(0,13.2,0,2.8,.14,.16,light);add(0,13.2,0,.16,.14,2.8,light);
+ }
 }
