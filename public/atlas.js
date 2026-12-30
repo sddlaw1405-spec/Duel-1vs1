@@ -1,3 +1,4 @@
+import {enemies} from './deathmatch.js';
 import {topAt} from "./ramps.js";
 import {MAPS,MAP_INFO,W} from './shared.js';
 import {groundColors,extraColors} from './scenery.js';
@@ -26,11 +27,11 @@ export function drawPreview(canvas,name){
 export class ShotRadar{
  constructor(){this.clear()}
  clear(){this.key='';this.shots=new Map()}
- sync(state,me){const key=[state.room,state.map,state.round,state.phase,me?.team].join(':');if(key!==this.key){this.shots.clear();this.key=key}}
+ sync(state,me){this.mode=state.mode;const key=[state.room,state.map,state.round,state.phase,state.mode,me?.team].join(':');if(key!==this.key){this.shots.clear();this.key=key}}
  record(e,players,me,now){
   if(e.kind!=='shot'||!Number.isInteger(e.weapon)||e.weapon<0||e.weapon===8||!W[e.weapon]||!Array.isArray(e.o)||e.o.length!==3||!e.o.every(Number.isFinite)||e.id===me?.id)return;
   const shooter=players.find(p=>p.id===e.id);
-  if(!shooter||!me||shooter.team===me.team)return;
+  if(!enemies(this.mode,me,shooter))return;
   this.shots.set(e.id,{x:e.o[0],y:e.o[1],z:e.o[2],until:now+2000});
  }
  visible(now){for(const [id,p] of this.shots)if(now>=p.until)this.shots.delete(id);return [...this.shots.values()]}
@@ -48,7 +49,7 @@ export class Minimap{
   const dot=(x,z,color,r)=>{const [a,b]=pt(x,z);g.fillStyle=color;g.beginPath();g.arc(a,b,r,0,Math.PI*2);g.fill()};
   for(let [i,p] of MAP_INFO[name].sites.entries()){const [x,z]=pt(p[0],p[2]);g.fillStyle='#ffcf42';g.beginPath();g.arc(x,z,7,0,Math.PI*2);g.fill();g.fillStyle='#252010';g.font='bold 11px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(i===0?'A':'B',x,z+.5)}
   if(objective){let at=objective.kind==='hill'? [objective.center] : objective.kind==='flag'?objective.base:[];for(const p of at||[])if(p)dot(p[0],p[2],'#e8c878',3);}
-  for(const p of players)if(p.id!==me.id&&p.team===me.team&&p.hp>0)dot(p.x,p.z,'#79d7c6',3);
+  for(const p of players)if(objective?.kind!=='dm'&&p.id!==me.id&&p.team===me.team&&p.hp>0)dot(p.x,p.z,'#79d7c6',3);
   for(const p of shots){const [x,z]=pt(p.x,p.z);g.globalAlpha=Math.min(1,(p.until-now)/500);g.strokeStyle='#ff765d';g.lineWidth=1.5;g.beginPath();g.arc(x,z,5,0,Math.PI*2);g.stroke();dot(p.x,p.z,'#ff765d',2.2);g.globalAlpha=1;}
   if(me.hp>0){const [x,z]=pt(me.x,me.z);const a=me.yaw||0;let points=[[x+Math.sin(a)*8,z-Math.cos(a)*8],[x+Math.sin(a+2.5)*5,z-Math.cos(a+2.5)*5],[x+Math.sin(a-2.5)*5,z-Math.cos(a-2.5)*5]];poly(g,points,'#f4f4e8');}
  }

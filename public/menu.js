@@ -5,7 +5,7 @@ const descriptions={
  aim:'Дуэль с выбранным оружием.',
  gun:'Меняй оружие после каждого убийства.',
  awp:'Снайперская дуэль. Overwatch рекомендуется.',
- dm:'Непрерывный бой с возрождением.',
+ dm:'Каждый сам за себя. Бесконечные возрождения, победа по личному лимиту убийств.',
  random:'Случайное оружие в каждом раунде.',
  bomb:'Установка и обезвреживание заряда.',
  hill:'Удерживай контрольную точку.',
@@ -33,7 +33,8 @@ export function initMenu($,invited=false){
   $('selectedMode').textContent=MODES[rules]||'Classic';$('selectedMap').textContent=MAP_NAMES[$('mapSelect').value]||'The Foundry';
   for(const key of Object.keys(MAP_NAMES))pressed('map-'+key,key===$('mapSelect').value);for(const key of Object.keys(MODES))pressed('mode-'+key,key===rules);
   hide('aimLabel',rules!=='aim');
-  hide('formatLabel',['wingman','laststand','tournament'].includes(rules));
+  hide('formatLabel',['dm','wingman','laststand','tournament'].includes(rules));
+  hide('dmPlayersLabel',rules!=='dm');hide('dmLimitLabel',rules!=='dm');hide('friendlyLabel',rules==='dm');hide('randomConditionsLabel',rules==='dm');
   hide('limitLabel',['dm','gun'].includes(rules));
   hide('fillLabel',kind==='bot');
   hide('nightLabel',rules==='blackout');

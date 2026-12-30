@@ -1,22 +1,23 @@
+import {enemies,dmLimit,dmSizes} from './public/deathmatch.js';
 import {topAt} from './public/ramps.js';
 import {MAPS,MAP_INFO,DOORS,MODES,CONTINUOUS,DIFFICULTIES,ROLES,blocked,solidOverlap,move,floorHeight,eye,rayBox} from './public/shared.js';
 export const alive=p=>p.hp>0;
 export const teamPlayers=r=>r.players;
-export const opponents=(r,p)=>r.players.filter(q=>q!==p&&q.hp>0&&q.team!==p.team);
-export const allies=(r,p)=>r.players.filter(q=>q!==p&&q.team===p.team);
+export const opponents=(r,p)=>r.players.filter(q=>q!==p&&q.hp>0&&enemies(r.mode,p,q));
+export const allies=(r,p)=>r.players.filter(q=>q!==p&&r.mode!=='dm'&&q.team===p.team);
 export const continuous=r=>CONTINUOUS.includes(r.mode);
 export const roundHill=r=>r.objective?.rule==='hill'&&!continuous(r);
-export const sameTeam=(r,a,b)=>a&&b&&a.team===b.team;
+export const sameTeam=(r,a,b)=>r.mode!=='dm'&&a&&b&&a.team===b.team;
 export const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z,(p.y||0)-(q.y||0));
 export const nearby=(p,pos,rad=2)=>!!pos&&distance(p,{x:pos[0],y:pos[1],z:pos[2]})<rad;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function config(m){let fmt=/^[1-3]v[1-3]$/.test(m.format)?m.format:'1v1',sizes=fmt.split('v').map(Number),mode=Object.hasOwn(MODES,m.rules)?m.rules:'classic';
- if(mode==='wingman')sizes=[2,2];if(mode==='laststand')sizes=[1,3];if(mode==='tournament')sizes=[3,3];fmt=sizes.join('v');
- return {mode,sizes,format:fmt,fill:!!m.fill||m.mode==='bot',custom:!!m.custom,difficulty:DIFFICULTIES.includes(m.difficulty)?m.difficulty:'regular',limit:[5,7,13,16].includes(Number(m.limit))?Number(m.limit):null,friendly:!!m.friendly,warmup:!!m.warmup,randomConditions:!!m.randomConditions};
+ if(mode==='dm')sizes=dmSizes(m.dmPlayers,sizes);if(mode==='wingman')sizes=[2,2];if(mode==='laststand')sizes=[1,3];if(mode==='tournament')sizes=[3,3];fmt=sizes.join('v');
+ return {mode,sizes,format:fmt,dmLimit:dmLimit(m.dmLimit,dmLimit(process.env.DUEL_TEST_WIN_SCORE)),fill:!!m.fill||m.mode==='bot',custom:!!m.custom,difficulty:DIFFICULTIES.includes(m.difficulty)?m.difficulty:'regular',limit:[5,7,13,16].includes(Number(m.limit))?Number(m.limit):null,friendly:!!m.friendly,warmup:!!m.warmup,randomConditions:!!m.randomConditions};
 }
 export function slot(r,requested){let count=[0,0];for(let p of teamPlayers(r))count[p.team]++;let order=requested===0||requested===1?[requested,1-requested]:count[0]/r.sizes[0]<=count[1]/r.sizes[1]?[0,1]:[1,0];return order.find(i=>count[i]<r.sizes[i])??-1}
 export function openSpot(map,x,z,r=.55){const h=MAP_INFO[map].half;let boxes=MAPS[map];for(let k=0;k<120;k++){let a=k===0?0:Math.ceil(k/8)*1.1,t=k*2.399,X=clamp(x+Math.cos(t)*a,-h+1.5,h-1.5),Z=clamp(z+Math.sin(t)*a,-h+1.5,h-1.5);if(!blocked(X,Z,0,r,boxes))return [X,floorHeight(X,Z,boxes,.26,.36),Z]}return [...MAP_INFO[map].spawns[0][1]]}
-export function spawnPoint(r,p,random=false){let pos=teamPlayers(r).filter(q=>q.team===p.team).indexOf(p),side=(p.team+(r.round>12?1:0))%2,sp=MAP_INFO[r.map].spawn;let [x,,z]=MAP_INFO[r.map].spawns[side][[1,0,2][Math.max(0,pos)%3]];if(random){for(let k=0;k<12;k++){let q=openSpot(r.map,(Math.random()-.5)*sp*1.6,(Math.random()-.5)*sp*1.6);if(opponents(r,p).every(e=>!nearby(e,q,7)&&MAPS[r.map].some(b=>rayBox([e.x,e.y+1.43,e.z],[q[0]-e.x,q[1]-e.y,q[2]-e.z],b)!==null))&&allies(r,p).every(e=>!nearby(e,q,1.3)))return q}}return openSpot(r.map,x,z)}
+export function spawnPoint(r,p,random=false){let pos=teamPlayers(r).filter(q=>q.team===p.team).indexOf(p),side=(p.team+(r.round>12?1:0))%2,sp=MAP_INFO[r.map].spawn;let [x,,z]=MAP_INFO[r.map].spawns[side][[1,0,2][Math.max(0,pos)%3]];if(random){let best=null,bestDist=-1;for(let k=0;k<24;k++){let q=openSpot(r.map,(Math.random()-.5)*sp*1.6,(Math.random()-.5)*sp*1.6);let nearest=Math.min(Infinity,...opponents(r,p).map(e=>distance(e,{x:q[0],y:q[1],z:q[2]})));if(nearest>bestDist){bestDist=nearest;best=q}if(opponents(r,p).every(e=>!nearby(e,q,7)&&MAPS[r.map].some(b=>rayBox([e.x,e.y+1.43,e.z],[q[0]-e.x,q[1]-e.y,q[2]-e.z],b)!==null))&&allies(r,p).every(e=>!nearby(e,q,1.3)))return q}if(r.mode==='dm'&&best&&bestDist>1.3)return best}return openSpot(r.map,x,z)}
 export function setupObjective(r){let sp=MAP_INFO[r.map].spawn,sites=MAP_INFO[r.map].sites.map(([x,,z])=>openSpot(r.map,x,z)),center=openSpot(r.map,0,0),base=MAP_INFO[r.map].spawns.map(s=>s[1]);
  r.objective={kind:r.mode,sites,center,base,progress:[0,0],holder:null,stage:0,charge:0,flags:base.map(at=>({at,home:at,carrier:null})),armed:false,interact:null,bombDuration:30000,result:null};
  if(r.mode==='roulette'||r.randomConditions&&['classic','aim','random','pistol','blackout'].includes(r.mode)){r.objective.rule=['elimination','hill','pistol'][Math.floor(Math.random()*3)];r.objective.equipment={armor:[0,50,100][Math.floor(Math.random()*3)],grenade:Math.floor(Math.random()*4)}}
@@ -51,7 +52,7 @@ export function objectives(r,dt,t,api){
 
  return false
 }
-export function botGoal(r,p){let o=r.objective;if(!o)return null;if(p.command==='hold'&&p.commandAt)return p.commandAt;if(p.command==='follow'){let lead=allies(r,p).find(a=>!a.bot&&a.hp>0);if(lead)return [lead.x,lead.y,lead.z]}if(p.command==='attack'&&p.commandAt)return p.commandAt;
+export function botGoal(r,p){if(r.mode==='dm')return null;let o=r.objective;if(!o)return null;if(p.command==='hold'&&p.commandAt)return p.commandAt;if(p.command==='follow'){let lead=allies(r,p).find(a=>!a.bot&&a.hp>0);if(lead)return [lead.x,lead.y,lead.z]}if(p.command==='attack'&&p.commandAt)return p.commandAt;
  if(r.mode==='hill'||o.rule==='hill')return o.center;if(['bomb','retake'].includes(r.mode))return o.armed?o.at:o.sites.reduce((best,s)=>nearby(p,s,Math.hypot(p.x-best[0],p.z-best[2],p.y-best[1]))?s:best,o.sites[0]);if(r.mode==='flag'){let f=o.flags[1-p.team];return f.carrier===p.id?o.base[p.team]:f.at}return null}
 // A cached multi-height grid, with stair/ladder waypoints and reverse route fields.
 const grids=new Map();
