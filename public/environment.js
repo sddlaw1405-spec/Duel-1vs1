@@ -1,6 +1,7 @@
 // Fixed environment palettes: horizon, zenith, ambient tint, direct tint, cloud cover, sunset, fog density.
 const p=(h,z,a,s,c,ss,d)=>({h,z,a,s,c,ss,d});
 export const WEATHER={
+ aimbox:p([.49,.56,.59],[.25,.34,.39],[1.08,1.12,1.15],[.76,.85,.92],0,0,.005),
  foundry:p([.63,.65,.66],[.39,.45,.50],[.82,.88,.92],[.55,.61,.66],.88,0,.014),
  dust:p([.88,.75,.54],[.28,.53,.80],[.95,.90,.80],[1,.85,.58],.09,0,.007),
  frost:p([.83,.87,.91],[.59,.67,.77],[.76,.86,1],[.55,.65,.78],.94,0,.019),

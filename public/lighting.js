@@ -11,6 +11,7 @@ for(let [map,info] of Object.entries(MAP_INFO)){
   for(let [a,b] of offsets){let x=r.x+r.w*a,z=r.z+r.d*b;if(MAPS[map].some(v=>v[6]!=='ceiling'&&Math.abs(v[0]-x)<v[3]/2+.20&&Math.abs(v[2]-z)<v[5]/2+.20&&Math.abs(v[1]-y)<v[4]/2+.15))continue;
    lamps.push({p:[x,y-.12,z],color:palettes[map][i%2],ceiling:r.h,bar:info.indoor,power:info.indoor?1.12:.9});break}
  }
+ if(map==='aimbox')for(let z of [-7,-2.5,2.5,7])lamps.push({p:[0,3.98,z],color:[.85,.94,1],ceiling:4.2,bar:true,power:1.28});
  if(map==='office'){let r=info.upperRoom;lamps.push({p:[r.x,r.base+r.h-.18,r.z],color:[.92,.96,1],ceiling:r.base+r.h,bar:true,power:.95})}
 }
 export function localLights(map,cam,blackout=false){if(blackout)return [];return (FIXTURES[map]||[]).map(l=>({...l,d:Math.hypot(l.p[0]-cam.x,l.p[1]-cam.y,l.p[2]-cam.z)})).filter(l=>l.d<15).sort((a,b)=>a.d-b.d).slice(0,4)}

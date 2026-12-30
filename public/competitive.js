@@ -1,10 +1,11 @@
+import {AIM_ARENA} from './aim-arena.js';
 import {doorSegments,quantizeDoor} from './door-motion.js';
 import {PLAN_DATA} from './plan-data.js';
 // The approved floorplan is the source of the walkable footprint. Walls trace its
 // boundary; negative space is collision-only, never rendered as a field of boxes.
 export const MAPS={},MAP_INFO={},DOORS={};
 const styles={oldtown:'stucco',office:'officewall',foundry:'industrial',metro:'tile',overwatch:'bunkerwall'};
-export const MAP_NAMES={oldtown:'Old Town',office:'Office',foundry:'The Foundry',metro:'Metro',overwatch:'Overwatch'};
+export const MAP_NAMES={oldtown:'Old Town',office:'Office',foundry:'The Foundry',metro:'Metro',overwatch:'Overwatch',aimbox:'Aim Box'};
 for(const [name,plan] of Object.entries(PLAN_DATA)){
  const [width,depth]=plan.size,half=Math.max(width,depth)/2+1.5,b=[],doors=[];MAPS[name]=b;DOORS[name]=doors;
  const style=styles[name],indoor=['office','metro','foundry'].includes(name),H=indoor?6.6:name==='overwatch'?4.8:4.15;
@@ -83,6 +84,8 @@ for(const [name,plan] of Object.entries(PLAN_DATA)){
  for(let r of info.buildings.filter(r=>!/^([AB] ·|T$|CT$)/.test(r.name))){if(info.addedCover.length>=8)break;for(let [sx,sz] of [[.28,.25],[-.28,-.25],[.28,-.25],[-.28,.25]])if(addCover(r.x+r.w*sx,r.z+r.d*sz,types[info.addedCover.length%2]))break}
 
 }
+MAPS.aimbox=AIM_ARENA.boxes;MAP_INFO.aimbox=AIM_ARENA.info;DOORS.aimbox=[];
+export function mapForMode(map,mode){return mode==='aim'&&(!Object.hasOwn(MAPS,map)||map==='aimbox')?'aimbox':Object.hasOwn(MAPS,map)&&map!=='aimbox'?map:'foundry'}
 const cache=new Map();
 export function collisionMap(name,closed=[],angles=null){const fractions=angles?.length?angles.map(quantizeDoor):null,key=name+':'+(fractions?fractions.join(','):closed.map(Number).join(''));if(!cache.has(key)){if(cache.size>=100)cache.delete(cache.keys().next().value);cache.set(key,[...MAPS[name],...(fractions?DOORS[name].flatMap((b,i)=>doorSegments(b,fractions[i]??0,MAP_INFO[name].portals[i].sign)):DOORS[name].filter((_,i)=>closed[i]))])}return cache.get(key)}
 

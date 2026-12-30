@@ -1,4 +1,4 @@
-export const groundColors={foundry:[.43,.44,.41],dust:[.70,.62,.48],frost:[.81,.86,.89],rooftop:[.42,.44,.46],metro:[.42,.43,.42],overwatch:[.48,.50,.48],office:[.51,.50,.47],factory:[.40,.43,.42],oldtown:[.60,.53,.45],parking:[.42,.43,.44],cargo:[.35,.43,.46]};
+export const groundColors={aimbox:[.33,.37,.38],foundry:[.43,.44,.41],dust:[.70,.62,.48],frost:[.81,.86,.89],rooftop:[.42,.44,.46],metro:[.42,.43,.42],overwatch:[.48,.50,.48],office:[.51,.50,.47],factory:[.40,.43,.42],oldtown:[.60,.53,.45],parking:[.42,.43,.44],cargo:[.35,.43,.46]};
 export const extraColors={steelwall:[.31,.37,.38],masonry:[.72,.59,.43],bunkerwall:[.40,.45,.46],cladwall:[.44,.47,.47],trainwall:[.43,.49,.53],lintel:[.45,.49,.46],doorframe:[.23,.27,.25],bench:[.27,.35,.37],snowwall:[.48,.58,.64],bunker:[.43,.49,.51],rock:[.42,.51,.58],tower:[.26,.34,.39],radar:[.39,.45,.48],barrier:[.48,.50,.53],penthouse:[.39,.43,.48],vent:[.28,.34,.38],train:[.42,.50,.55],tile:[.60,.67,.67],deck:[.44,.47,.48],rail:[.24,.32,.35],ladder:[.72,.59,.22],officewall:[.69,.70,.66],desk:[.48,.36,.25],cabinet:[.32,.37,.40],ceiling:[.53,.56,.54],machine:[.24,.39,.33],vehicle:[.28,.34,.39],door:[.36,.25,.16]};
 export function decorate(add,map,boxes){
  for(let [x,y,z,w,h,d,k] of boxes){
@@ -86,7 +86,7 @@ export function architectureMesh(map,boxes){
 
 // Large original atmospheric dome: baked with the world as one draw call.
 export function atmosphereMesh(map){
- if(['office','metro'].includes(map))return [];
+ if(['office','metro','aimbox'].includes(map))return [];
  const out=[],col=[16.18,.40,.65],R=96,segments=32,rings=12;
  const point=(j,k)=>{let lat=-.08+j*(Math.PI/2+.08)/rings,a=k*Math.PI*2/segments;return [R*Math.cos(lat)*Math.cos(a),R*Math.sin(lat),R*Math.cos(lat)*Math.sin(a),0,1,0,...col]};
  for(let j=0;j<rings;j++)for(let k=0;k<segments;k++){let a=point(j,k),b=point(j,k+1),c=point(j+1,k+1),d=point(j+1,k);out.push(...a,...b,...c,...a,...c,...d)}return out;

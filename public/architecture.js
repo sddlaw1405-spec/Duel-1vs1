@@ -75,6 +75,12 @@ export function roofMesh(info,map){
 // Static props are one batched mesh, with the original imported asset pack for furniture.
 export function landmarkDetails(add,name,info){
  const metal=[.24,.29,.30],light=[.86,.89,.82],stone=[.60,.55,.44],h=info.half;
+ if(name==='aimbox'){
+  for(let side of [-1,1]){const color=side>0?[.22,.56,.72]:[.78,.40,.22];add(0,.018,side*8.05,13.7,.015,.065,color);add(0,3.05,side*9.97,13.6,.12,.045,color,17);for(let x of [-4.3,0,4.3]){add(x,2.065,side*6.7,2.62,.028,.79,color);add(x,1.72,side*6.7-side*.414,.42,.12,.02,color);}}
+  for(let z of [-5,0,5]){add(0,4.08,z,13.8,.18,.20,metal);add(0,.014,z,13.6,.012,.035,[.48,.53,.52]);}
+  for(let x of [-6.6,6.6])add(x,.014,0,.07,.012,19.5,[.62,.65,.63]);
+  return;
+ }
  if(name==='oldtown'){
   // Paved alley bands, raised door thresholds, painted shop awnings and chimney stacks.
   for(let z=-12;z<=12;z+=.82){for(let x of [-3.1,-2.3,1.8,2.6])add(x,.023,z,.76,.018,.78,[(.45+(.03*Math.sin(z*1.6+x))),.42,.35],4)}

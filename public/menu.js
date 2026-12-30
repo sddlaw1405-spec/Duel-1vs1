@@ -32,7 +32,7 @@ export function initMenu($,invited=false){
   $('modeDetail').textContent=descriptions[rules]||'';
   $('selectedMode').textContent=MODES[rules]||'Classic';$('selectedMap').textContent=MAP_NAMES[$('mapSelect').value]||'The Foundry';
   for(const key of Object.keys(MAP_NAMES))pressed('map-'+key,key===$('mapSelect').value);for(const key of Object.keys(MODES))pressed('mode-'+key,key===rules);
-  hide('aimLabel',rules!=='aim');
+  hide('aimLabel',rules!=='aim');hide('map-aimbox',rules!=='aim');
   hide('formatLabel',['dm','wingman','laststand','tournament'].includes(rules));
   hide('dmPlayersLabel',rules!=='dm');hide('dmLimitLabel',rules!=='dm');hide('friendlyLabel',rules==='dm');hide('randomConditionsLabel',rules==='dm');
   hide('limitLabel',['dm','gun'].includes(rules));
@@ -66,7 +66,7 @@ export function initMenu($,invited=false){
  for(const k of Object.keys(MAP_NAMES)){$('detail-'+k).textContent=MAP_DETAIL[k];$('map-'+k).onclick=()=>{$('mapSelect').value=k;refresh();show('match')}}
  for(const k of Object.keys(MODES)){$('desc-'+k).textContent=descriptions[k];$('mode-'+k).onclick=()=>{$('modeSelect').value=k;$('modeSelect').onchange();show('match')}}
  for(const k of Object.keys(groups))$('cat-'+k).onclick=()=>chooseCategory(k);
- $('modeSelect').onchange=()=>{if($('modeSelect').value==='awp')$('mapSelect').value='overwatch';refresh()};
+ $('modeSelect').onchange=()=>{if($('modeSelect').value==='awp')$('mapSelect').value='overwatch';else if($('modeSelect').value==='aim')$('mapSelect').value='aimbox';else if($('mapSelect').value==='aimbox')$('mapSelect').value='foundry';refresh()};
  $('fill').onchange=refresh;
  $('code').onkeydown=e=>{if(e.key==='Enter')$('join').onclick()};
  refresh();show(invited?'join':'home');

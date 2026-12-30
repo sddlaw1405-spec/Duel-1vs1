@@ -5,6 +5,7 @@ import {groundColors,extraColors} from './scenery.js';
 const palette={...extraColors,rust:[.57,.25,.13],blue:[.19,.38,.43],wall:[.48,.5,.46],crate:[.48,.36,.19],sand:[.76,.59,.40],house:[.83,.68,.48],pillar:[.76,.62,.44],arch:[.70,.52,.33],terrace:[.68,.54,.38],stair:[.73,.60,.44],parapet:[.72,.56,.35],fountain:[.50,.65,.62]};
 const rgb=(c,k=1)=>'rgb('+c.map(v=>Math.max(0,Math.min(255,Math.round(v*k*255)))).join(',')+')';
 export const MAP_DETAIL={
+ aimbox:'14 × 20 м · две симметричные линии укрытий, открытый центр',
  foundry:'Цеха, складские коридоры, мост',
  dust:'Дворы, переулки, террасы',
  frost:'Бункеры, снежные проходы, вышки',
@@ -20,6 +21,7 @@ export function drawPreview(canvas,name){
  const w=canvas.width,h=canvas.height,info=MAP_INFO[name],p=info.blueprint,s=Math.min((w-18)/p.size[0],(h-14)/p.size[1]),pt=(x,z)=>[w/2+(x-p.size[0]/2)*s,h/2+(z-p.size[1]/2)*s];ctx.fillStyle='#111c21';ctx.fillRect(0,0,w,h);
  for(let [a,width,kind] of p.routes){ctx.strokeStyle=kind==='in'?'#73817b':'#4b717c';ctx.lineWidth=width*s;ctx.beginPath();a.forEach(([x,z],i)=>{let [X,Z]=pt(x,z);i?ctx.lineTo(X,Z):ctx.moveTo(X,Z)});ctx.stroke()}
  for(let z of p.zones){let c=z.name==='T'?'#ad7659':z.name==='CT'?'#5187a1':z.kind==='upper'?'#8185a2':z.kind==='ramp'?'#658ba3':z.kind==='in'?'#73817b':'#4b717c';poly(ctx,z.poly.map(q=>pt(...q)),c);if(z.name.startsWith('A ·')||z.name.startsWith('B ·')){let [x,y]=pt(...z.label);ctx.fillStyle='#ffd38a';ctx.font='bold 11px sans-serif';ctx.fillText(z.name[0],x-3,y+3)}}
+ if(name==='aimbox')for(let [a,b,c,d] of p.props){let [x,y]=pt(a,b);ctx.fillStyle='#c1cbd0';ctx.fillRect(x,y,(c-a)*s,(d-b)*s)}
  for(let [axis,c,lo,hi] of p.walls){let a=axis===0?pt(c,lo):pt(lo,c),b=axis===0?pt(c,hi):pt(hi,c);ctx.strokeStyle='#c9d2cd';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
 
 }

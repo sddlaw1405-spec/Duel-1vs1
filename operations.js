@@ -1,6 +1,6 @@
 import {enemies,dmLimit,dmSizes} from './public/deathmatch.js';
 import {topAt} from './public/ramps.js';
-import {MAPS,MAP_INFO,DOORS,MODES,CONTINUOUS,DIFFICULTIES,ROLES,blocked,solidOverlap,move,floorHeight,eye,rayBox} from './public/shared.js';
+import {MAPS,MAP_INFO,DOORS,MODES,CONTINUOUS,DIFFICULTIES,ROLES,blocked,solidOverlap,move,floorHeight,eye,eyePosition,rayBox,collisionMap} from './public/shared.js';
 export const alive=p=>p.hp>0;
 export const teamPlayers=r=>r.players;
 export const opponents=(r,p)=>r.players.filter(q=>q!==p&&q.hp>0&&enemies(r.mode,p,q));
@@ -18,6 +18,45 @@ export function config(m){let fmt=/^[1-3]v[1-3]$/.test(m.format)?m.format:'1v1',
 export function slot(r,requested){let count=[0,0];for(let p of teamPlayers(r))count[p.team]++;let order=requested===0||requested===1?[requested,1-requested]:count[0]/r.sizes[0]<=count[1]/r.sizes[1]?[0,1]:[1,0];return order.find(i=>count[i]<r.sizes[i])??-1}
 export function openSpot(map,x,z,r=.55){const h=MAP_INFO[map].half;let boxes=MAPS[map];for(let k=0;k<120;k++){let a=k===0?0:Math.ceil(k/8)*1.1,t=k*2.399,X=clamp(x+Math.cos(t)*a,-h+1.5,h-1.5),Z=clamp(z+Math.sin(t)*a,-h+1.5,h-1.5);if(!blocked(X,Z,0,r,boxes))return [X,floorHeight(X,Z,boxes,.26,.36),Z]}return [...MAP_INFO[map].spawns[0][1]]}
 export function spawnPoint(r,p,random=false){let pos=teamPlayers(r).filter(q=>q.team===p.team).indexOf(p),side=(p.team+(r.round>12?1:0))%2,sp=MAP_INFO[r.map].spawn;let [x,,z]=MAP_INFO[r.map].spawns[side][[1,0,2][Math.max(0,pos)%3]];if(random){let best=null,bestDist=-1;for(let k=0;k<24;k++){let q=openSpot(r.map,(Math.random()-.5)*sp*1.6,(Math.random()-.5)*sp*1.6);let nearest=Math.min(Infinity,...opponents(r,p).map(e=>distance(e,{x:q[0],y:q[1],z:q[2]})));if(nearest>bestDist){bestDist=nearest;best=q}if(opponents(r,p).every(e=>!nearby(e,q,7)&&MAPS[r.map].some(b=>rayBox([e.x,e.y+1.43,e.z],[q[0]-e.x,q[1]-e.y,q[2]-e.z],b)!==null))&&allies(r,p).every(e=>!nearby(e,q,1.3)))return q}if(r.mode==='dm'&&best&&bestDist>1.3)return best}return openSpot(r.map,x,z)}
+// Deathmatch candidates are sampled once from the connected bot navigation graph.
+// Select only points which have room for the player and are screened from ALL live rivals.
+const dmPools=new Map();
+export function dmSpawnPool(name){
+ if(dmPools.has(name))return dmPools.get(name);
+ prepareNav(name);let g=grids.get(name),m=MAPS[name],points=[],keys=new Set();
+ for(let n of g.nodes){if(n.links.length<2||n.y>3.5||solidOverlap(n.x,n.z,n.y,.52,m))continue;
+  let key=Math.round(n.x/1.65)+','+Math.round(n.y/.9)+','+Math.round(n.z/1.65);
+  if(keys.has(key))continue;keys.add(key);points.push([n.x,n.y,n.z]);}
+ dmPools.set(name,points);return points;
+}
+export function dmSpawnHidden(at,enemy,boxes){
+ const o=eyePosition(enemy);
+ return [.92,1.43,1.70].every(h=>{let d=[at[0]-o[0],at[1]+h-o[1],at[2]-o[2]];
+  return boxes.some(b=>{let k=rayBox(o,d,b);return k!==null&&k>.005&&k<.995})});
+}
+export function chooseDMSpawn(name,enemies,boxes,recent=[],last=null,rng=Math.random){
+ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+ const ranked=dmSpawnPool(name).map(at=>{let nearest=enemies.length?Math.min(...enemies.map(p=>dist(at,[p.x,p.y,p.z]))):18;
+  let previous=last?Math.min(10,dist(at,last)):10,used=recent.length?Math.min(8,...recent.map(v=>dist(at,v))):8;
+  return {at,nearest,score:Math.min(18,nearest)*2+previous*.8+used*.65+rng()*2.2}
+ }).filter(q=>q.nearest>=4.5&&!solidOverlap(q.at[0],q.at[2],q.at[1],.52,boxes)).sort((a,b)=>b.score-a.score);
+ let safe=[];for(let q of ranked){if(enemies.every(e=>dmSpawnHidden(q.at,e,boxes))){safe.push(q);if(safe.length>=5)break}}
+ if(!safe.length)return null;
+ // Prefer 7m or more, and avoid returning to the site of the previous death.
+ let better=safe.filter(q=>q.nearest>=7&&(!last||dist(q.at,last)>=4));let options=better.length?better:safe;
+ return [...options[Math.min(options.length-1,Math.floor(rng()*options.length))].at];
+}
+export function dmInitialSpawns(r){
+ const boxes=collisionMap(r.map,DOORS[r.map].map(()=>true)),pool=dmSpawnPool(r.map);
+ for(let attempt=0;attempt<14;attempt++){
+  let selected=[],threats=[];
+  for(let p of r.players){let q=chooseDMSpawn(r.map,threats,boxes,selected,null);if(!q)break;selected.push(q);threats.push({x:q[0],y:q[1],z:q[2],yaw:0,hp:100});}
+  if(selected.length===r.players.length)return new Map(r.players.map((p,i)=>[p.id,selected[i]]));
+ }
+ // Pathological geometry only: maximize separation even if complete screening is impossible.
+ let selected=[];for(let p of r.players){let rank=pool.filter(q=>!solidOverlap(q[0],q[2],q[1],.52,boxes)).map(q=>({q,d:selected.length?Math.min(...selected.map(v=>Math.hypot(q[0]-v[0],q[1]-v[1],q[2]-v[2]))):Math.random()})).sort((a,b)=>b.d-a.d);selected.push(rank[0].q)}
+ return new Map(r.players.map((p,i)=>[p.id,selected[i]]));
+}
 export function setupObjective(r){let sp=MAP_INFO[r.map].spawn,sites=MAP_INFO[r.map].sites.map(([x,,z])=>openSpot(r.map,x,z)),center=openSpot(r.map,0,0),base=MAP_INFO[r.map].spawns.map(s=>s[1]);
  r.objective={kind:r.mode,sites,center,base,progress:[0,0],holder:null,stage:0,charge:0,flags:base.map(at=>({at,home:at,carrier:null})),armed:false,interact:null,bombDuration:30000,result:null};
  if(r.mode==='roulette'||r.randomConditions&&['classic','aim','random','pistol','blackout'].includes(r.mode)){r.objective.rule=['elimination','hill','pistol'][Math.floor(Math.random()*3)];r.objective.equipment={armor:[0,50,100][Math.floor(Math.random()*3)],grenade:Math.floor(Math.random()*4)}}
